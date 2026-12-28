@@ -439,7 +439,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Scaffold(
-      body: ValueListenableBuilder<BoardVideoPreset>(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => BoardVideoAutoplay.requestRetry(),
+        child: ValueListenableBuilder<BoardVideoPreset>(
         valueListenable: StorageService.boardVideoPreset,
         builder: (context, videoPreset, _) {
           if (kDebugMode && videoPreset != BoardVideoPreset.none) {
@@ -1041,6 +1044,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           );
         },
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
+import 'package:positive_phill/widgets/board_video_autoplay.dart';
 
 /// Full-screen looping muted video preset for Home inspirational board.
 /// Does not capture pointer events (`IgnorePointer` wraps the player).
@@ -70,9 +71,18 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground>
     _deferToNextFrame(() => cb(visible));
   }
 
+  void _onRetryTick() {
+    final controller = _controller;
+    if (_disposed || _unavailable || controller == null) return;
+    if (!controller.value.isInitialized || controller.value.isPlaying) return;
+    _log('retry play after tap');
+    unawaited(controller.play());
+  }
+
   @override
   void initState() {
     super.initState();
+    BoardVideoAutoplay.retryTick.addListener(_onRetryTick);
     unawaited(_bootstrap());
   }
 
@@ -98,7 +108,14 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground>
       controller.addListener(_onVideoTick);
       // Mount the (still transparent) player so the fade starts from zero.
       _deferToNextFrame(() => setState(() {}));
-      await controller.play();
+      try {
+        await controller.play();
+      } catch (e) {
+        _log('play failed, retrying once: $e');
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (_disposed || !identical(controller, _controller)) return;
+        await controller.play();
+      }
     } catch (e, st) {
       if (_disposed || !identical(controller, _controller)) return;
       _log('init failed: $e\n$st');
@@ -163,6 +180,7 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground>
   @override
   void dispose() {
     _disposed = true;
+    BoardVideoAutoplay.retryTick.removeListener(_onRetryTick);
     final c = _controller;
     _controller = null;
     if (c != null) unawaited(_disposeController(c));

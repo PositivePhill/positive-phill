@@ -600,7 +600,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               SwitchListTile(
                 title: const Text('Auto-Read'),
-                subtitle: const Text('Speak each affirmation when swiped'),
+                subtitle: const Text(
+                    'Speak each affirmation when swiped. Leave this off for a quieter session.'),
                 value: tts.autoRead,
                 onChanged: tts.voiceEnabled
                     ? (value) {
@@ -666,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-              if (!kIsWeb && tts.availableVoices.isNotEmpty)
+              if (tts.availableVoices.isNotEmpty)
                 ListTile(
                   leading: Icon(Icons.mic, color: colorScheme.primary),
                   title: const Text('Voice'),
