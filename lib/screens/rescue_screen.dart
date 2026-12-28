@@ -4,6 +4,7 @@ import 'package:positive_phill/models/rescue_intent.dart';
 import 'package:positive_phill/nav.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/theme.dart';
+import 'package:positive_phill/widgets/board_room_background.dart';
 import 'package:positive_phill/widgets/intent_card.dart';
 
 class RescueScreen extends StatelessWidget {
@@ -25,14 +26,22 @@ class RescueScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return BoardRoomBackground(
+      builder: (context, busyBackdrop) {
+        final foreground = boardRoomForeground(context, busyBackdrop);
+        final muted = busyBackdrop
+            ? Colors.white.withValues(alpha: 0.82)
+            : colorScheme.onSurfaceVariant;
+        return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         title: Text(
           'Reset moment',
-          style: TextStyle(color: colorScheme.onSurface),
+          style: TextStyle(color: foreground),
         ),
         leading: IconButton(
-          icon: Icon(Icons.close, color: colorScheme.onSurface),
+          icon: Icon(Icons.close, color: foreground),
           onPressed: () => context.pop(),
         ),
       ),
@@ -48,7 +57,7 @@ class RescueScreen extends StatelessWidget {
                   Text(
                     'What do you need right now?',
                     style: textTheme.headlineSmall?.copyWith(
-                      color: colorScheme.onSurface,
+                      color: foreground,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -56,7 +65,7 @@ class RescueScreen extends StatelessWidget {
                   Text(
                     'Pick a gentle focus. Take your time.',
                     style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: muted,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -77,7 +86,7 @@ class RescueScreen extends StatelessWidget {
                     'Positive Phill is for daily wellbeing support, not a substitute for professional care.',
                     textAlign: TextAlign.center,
                     style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: muted,
                       height: 1.35,
                     ),
                   ),
@@ -99,9 +108,7 @@ class RescueScreen extends StatelessWidget {
                           Text(
                             'Possum Mattern Studios',
                             style: textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant.withValues(
-                                alpha: 0.75,
-                              ),
+                              color: muted.withValues(alpha: 0.85),
                               letterSpacing: 0.2,
                             ),
                           ),
@@ -115,6 +122,8 @@ class RescueScreen extends StatelessWidget {
           ),
         ),
       ),
+        );
+      },
     );
   }
 }

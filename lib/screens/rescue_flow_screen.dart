@@ -14,6 +14,7 @@ import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
+import 'package:positive_phill/widgets/board_room_background.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 import 'package:positive_phill/widgets/ritual_timer_bar.dart';
 import 'package:positive_phill/widgets/sanctuary_sounds_sheet.dart';
@@ -230,14 +231,19 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
       builder: (context, _) {
         final textBacklight = StorageService.textBacklightEnabled.value;
 
-        return Scaffold(
+        return BoardRoomBackground(
+          builder: (context, busyBackdrop) {
+            final foreground = boardRoomForeground(context, busyBackdrop);
+            return Scaffold(
+          backgroundColor: Colors.transparent,
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
             title: Text(
               widget.intent.displayTitle,
-              style: TextStyle(color: colorScheme.onSurface),
+              style: TextStyle(color: foreground),
             ),
             leading: IconButton(
-              icon: Icon(Icons.close, color: colorScheme.onSurface),
+              icon: Icon(Icons.close, color: foreground),
               onPressed: () {
                 context.read<RitualProvider>().pause();
                 context.pop();
@@ -274,7 +280,9 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
                                   widget.intent.supportLine,
                                   textAlign: TextAlign.center,
                                   style: textTheme.titleSmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
+                                    color: busyBackdrop
+                                        ? Colors.white.withValues(alpha: 0.86)
+                                        : colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -381,6 +389,8 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
                         ),
                       ),
           ),
+            );
+          },
         );
       },
     );
