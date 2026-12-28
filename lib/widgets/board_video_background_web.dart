@@ -6,6 +6,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
+import 'package:positive_phill/widgets/board_video_autoplay.dart';
 
 /// Full-screen looping muted video preset for Home inspirational board.
 /// Does not capture pointer events (`IgnorePointer` wraps the player).
@@ -50,6 +51,7 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground> {
   bool _presenting = false;
   bool _unavailable = false;
   bool _disposed = false;
+  bool _retriedAfterCanPlay = false;
   html.VideoElement? _video;
 
   void _log(String message) {
@@ -127,6 +129,13 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground> {
 
       _subs.add(video.onPlaying.listen((_) => _maybePresent(video)));
       _subs.add(video.onTimeUpdate.listen((_) => _maybePresent(video)));
+      _subs.add(video.onCanPlay.listen((_) {
+        if (_disposed || _unavailable || !identical(video, _video)) return;
+        if (!video.paused || _retriedAfterCanPlay) return;
+        _retriedAfterCanPlay = true;
+        _log('retry play after canplay');
+        _startPlayback(video);
+      }));
       _subs.add(
         video.onError.listen((_) {
           final err = video.error;
@@ -205,9 +214,17 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground> {
     });
   }
 
+  void _onRetryTick() {
+    final video = _video;
+    if (_disposed || _unavailable || video == null || !video.paused) return;
+    _log('retry play after tap');
+    _startPlayback(video);
+  }
+
   @override
   void initState() {
     super.initState();
+    BoardVideoAutoplay.retryTick.addListener(_onRetryTick);
     _viewType = 'board-video-${identityHashCode(this)}';
 
     final asset = widget.preset.bundledAssetPath();
@@ -232,6 +249,7 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground> {
   @override
   void dispose() {
     _disposed = true;
+    BoardVideoAutoplay.retryTick.removeListener(_onRetryTick);
     _teardownVideo();
 
     final onPres = widget.onPresentationChanged;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:positive_phill/services/calm_voice.dart';
 import 'package:positive_phill/services/storage_service.dart';
 
 class TtsProvider with ChangeNotifier {
@@ -9,10 +10,11 @@ class TtsProvider with ChangeNotifier {
   final FlutterTts _tts = FlutterTts();
 
   bool _voiceEnabled = true;
-  double _speechRate = 0.5;
+  double _speechRate = calmSpeechRateDefault;
   double _pitch = 1.0;
   bool _autoRead = false;
   String? _selectedVoiceName;
+  String? _selectedVoiceLocale;
   bool _isSpeaking = false;
   String? _currentText;
   List<Map<String, String>> _availableVoices = [];
@@ -83,7 +85,10 @@ class TtsProvider with ChangeNotifier {
       await _tts.setSpeechRate(_speechRate);
       await _tts.setPitch(_pitch);
       if (_selectedVoiceName != null) {
-        await _tts.setVoice({'name': _selectedVoiceName!, 'locale': 'en-US'});
+        await _tts.setVoice({
+          'name': _selectedVoiceName!,
+          'locale': _selectedVoiceLocale ?? 'en-US',
+        });
       }
     } catch (e) {
       debugPrint('TtsProvider: failed to apply settings: $e');
@@ -91,25 +96,54 @@ class TtsProvider with ChangeNotifier {
   }
 
   Future<void> _loadVoices() async {
-    if (kIsWeb) return;
     try {
-      final raw = await _tts.getVoices;
-      if (raw == null) return;
-      final parsed = <Map<String, String>>[];
-      for (final v in raw) {
-        if (v is Map) {
-          final name = v['name']?.toString() ?? '';
-          final locale = v['locale']?.toString() ?? '';
-          if (name.isNotEmpty) {
-            parsed.add({'name': name, 'locale': locale});
-          }
-        }
+      var parsed = await _readVoices();
+      // Web voices often arrive after the first speechSynthesis lookup.
+      if (parsed.isEmpty && kIsWeb) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        parsed = await _readVoices();
       }
       _availableVoices = parsed;
       notifyListeners();
+      await _applyPreferredVoiceIfNeeded();
     } catch (e) {
       debugPrint('TtsProvider: could not load voices: $e');
     }
+  }
+
+  Future<List<Map<String, String>>> _readVoices() async {
+    final raw = await _tts.getVoices;
+    if (raw == null) return const [];
+    final parsed = <Map<String, String>>[];
+    for (final v in raw) {
+      if (v is Map) {
+        final name = v['name']?.toString() ?? '';
+        final locale = v['locale']?.toString() ?? '';
+        if (name.isNotEmpty) {
+          parsed.add({'name': name, 'locale': locale});
+        }
+      }
+    }
+    return parsed;
+  }
+
+  Future<void> _applyPreferredVoiceIfNeeded() async {
+    if (_selectedVoiceName != null) {
+      for (final voice in _availableVoices) {
+        if (voice['name'] == _selectedVoiceName) {
+          _selectedVoiceLocale = voice['locale'];
+          await _applySettings();
+          break;
+        }
+      }
+      return;
+    }
+    final preferred = pickCalmEnglishVoice(_availableVoices);
+    if (preferred == null) return;
+    _selectedVoiceName = preferred['name'];
+    _selectedVoiceLocale = preferred['locale'];
+    notifyListeners();
+    await _applySettings();
   }
 
   Future<void> speak(String text) async {
@@ -187,6 +221,7 @@ class TtsProvider with ChangeNotifier {
 
   Future<void> setVoice(String name, String locale) async {
     _selectedVoiceName = name;
+    _selectedVoiceLocale = locale;
     notifyListeners();
     try {
       await _tts.setVoice({'name': name, 'locale': locale});
@@ -195,7 +230,7 @@ class TtsProvider with ChangeNotifier {
   }
 
   Future<void> preview() async {
-    await speak('Positive thoughts guide my path forward.');
+    await speak(calmVoicePreviewLine);
   }
 
   @override
