@@ -47,7 +47,7 @@ class StreakHeatmap extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
+        color: colorScheme.surface.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: colorScheme.outline.withValues(alpha: 0.15),

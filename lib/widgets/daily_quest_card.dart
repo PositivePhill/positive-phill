@@ -16,9 +16,9 @@ class DailyQuestCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
+        color: colorScheme.surface.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: colorScheme.outline.withValues(alpha: 0.15),

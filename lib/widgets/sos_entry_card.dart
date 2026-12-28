@@ -24,7 +24,7 @@ class SosEntryCard extends StatelessWidget {
             : null;
 
     return Material(
-      color: colorScheme.primaryContainer.withValues(alpha: 0.95),
+      color: colorScheme.primaryContainer.withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -35,7 +35,7 @@ class SosEntryCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.sm,
           ),
           child: Row(
             children: [

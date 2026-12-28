@@ -124,13 +124,13 @@ class _EmptyState extends StatelessWidget {
             Icon(
               Icons.favorite_border,
               size: 64,
-              color: colorScheme.outline,
+              color: colorScheme.primary.withValues(alpha: 0.7),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'Your saved affirmations will appear here.',
+              'Saved cards will rest here.',
               style: textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
