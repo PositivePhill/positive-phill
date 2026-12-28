@@ -152,14 +152,14 @@ class _AffirmationCardState extends State<AffirmationCard>
 
     return Container(
       margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            colorScheme.surface.withValues(alpha: 0.96),
-            colorScheme.primaryContainer.withValues(alpha: 0.92),
+            colorScheme.surface.withValues(alpha: 0.78),
+            colorScheme.primaryContainer.withValues(alpha: 0.72),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -178,7 +178,7 @@ class _AffirmationCardState extends State<AffirmationCard>
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,

@@ -560,10 +560,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         final lane = w < 600
                             ? w
                             : w < 1024
-                                ? 720.0
-                                : w < 1440
-                                    ? 840.0
-                                    : 960.0;
+                                ? 560.0
+                                : 620.0;
                         return Center(
                           child: ConstrainedBox(
                             constraints: BoxConstraints(maxWidth: lane),
@@ -772,10 +770,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Container(
                                         width: double.infinity,
                                         padding: const EdgeInsets.symmetric(
-                                            vertical: 24, horizontal: 16),
+                                            vertical: 14, horizontal: 16),
                                         decoration: BoxDecoration(
                                           color: colorScheme.surface
-                                              .withValues(alpha: 0.92),
+                                              .withValues(alpha: 0.78),
                                           borderRadius: BorderRadius.circular(
                                               AppRadius.lg),
                                           border: Border.all(
@@ -851,7 +849,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       // ── 7. Affirmation deck ───────────────
                                       const SizedBox(height: AppSpacing.md),
                                       SizedBox(
-                                        height: 300,
+                                        height: 228,
                                         child: _currentPack.isEmpty
                                             ? Center(
                                                 child: Text(
@@ -913,7 +911,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                       // ── 8. Daily quests (hidden in zen) ──
                                       if (!_zenMode) ...[
-                                        const SizedBox(height: AppSpacing.xl),
+                                        const SizedBox(height: AppSpacing.lg),
                                         const DailyQuestCard(),
                                       ],
 
@@ -926,7 +924,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                       // ── 10. CTA buttons (hidden in zen) ──
                                       if (!_zenMode) ...[
-                                        const SizedBox(height: AppSpacing.xl),
+                                        const SizedBox(height: AppSpacing.lg),
                                         // Primary CTA
                                         FilledButton.icon(
                                           onPressed: _onGetMore,
@@ -936,7 +934,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               'Get More Affirmations'),
                                           style: FilledButton.styleFrom(
                                             minimumSize:
-                                                const Size.fromHeight(52),
+                                                const Size.fromHeight(46),
                                             backgroundColor:
                                                 colorScheme.primary,
                                             foregroundColor:
@@ -962,7 +960,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               const Text('Start Daily Session'),
                                           style: FilledButton.styleFrom(
                                             minimumSize:
-                                                const Size.fromHeight(52),
+                                                const Size.fromHeight(46),
                                             backgroundColor:
                                                 colorScheme.secondary,
                                             foregroundColor:
@@ -988,7 +986,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               const Text('Play YouImageFlip'),
                                           style: OutlinedButton.styleFrom(
                                             minimumSize:
-                                                const Size.fromHeight(52),
+                                                const Size.fromHeight(46),
                                             foregroundColor:
                                                 colorScheme.primary,
                                             textStyle: const TextStyle(

@@ -35,7 +35,7 @@ class DailyFortuneCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
+          horizontal: AppSpacing.md, vertical: AppSpacing.md),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: gradientColors,
@@ -109,7 +109,7 @@ class DailyFortuneCard extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           // Italic message
           Text(
             fortune.message,
