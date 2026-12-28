@@ -68,7 +68,7 @@ class SanctuarySoundsSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Ambient loops — tap to play.',
+                'Ambient loops. Tap to play.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,

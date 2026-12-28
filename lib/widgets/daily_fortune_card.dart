@@ -59,7 +59,7 @@ class DailyFortuneCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Eyebrow row — centered
+          // Eyebrow row, centered
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -90,7 +90,7 @@ class DailyFortuneCard extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xs),
-          // Lucky focus — centered
+          // Lucky focus, centered
           Text.rich(
             TextSpan(
               style: textTheme.bodyMedium?.copyWith(

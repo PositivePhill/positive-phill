@@ -8,7 +8,7 @@ class ThemeProvider with ChangeNotifier {
   static const String _themeModeKey = 'theme_mode';
   static const String _accentPresetKey = 'accent_preset';
 
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
   AccentPreset _accentPreset = AccentPreset.lavender;
 
   ThemeMode get themeMode => _themeMode;
@@ -25,7 +25,7 @@ class ThemeProvider with ChangeNotifier {
   }
 
   Future<void> _loadThemeMode() async {
-    ThemeMode resolved = ThemeMode.system;
+    ThemeMode resolved = ThemeMode.light;
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -52,10 +52,10 @@ class ThemeProvider with ChangeNotifier {
         // Persist migrated value as string
         await prefs.setString(_themeModeKey, resolved.name);
       } else {
-        resolved = ThemeMode.system;
+        resolved = ThemeMode.light;
       }
     } catch (e) {
-      resolved = ThemeMode.system;
+      resolved = ThemeMode.light;
     }
 
     _themeMode = resolved;

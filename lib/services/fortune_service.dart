@@ -15,7 +15,7 @@ class FortuneService {
 
   static DailyFortune getToday() {
     final now = DateTime.now();
-    // Deterministic daily seed — stable all day, different every day
+    // Deterministic daily seed, stable all day, different every day
     final seed = now.year * 1000 + now.month * 31 + now.day;
     final index = seed % _fortunes.length;
     return _fortunes[index];
@@ -50,7 +50,7 @@ class FortuneService {
     DailyFortune(
       energy: 'Gentle Power',
       luckyFocus: 'Calm',
-      message: 'Softness is not weakness — it is sustainable force.',
+      message: 'Softness is not weakness. It is sustainable force.',
     ),
     DailyFortune(
       energy: 'Brave Start',
@@ -85,7 +85,7 @@ class FortuneService {
     DailyFortune(
       energy: 'Deep Roots',
       luckyFocus: 'Discipline',
-      message: 'Consistency is not glamorous — it is powerful.',
+      message: 'Consistency is not glamorous. It is powerful.',
     ),
     DailyFortune(
       energy: 'Morning Light',
@@ -120,7 +120,7 @@ class FortuneService {
     DailyFortune(
       energy: 'Bold & Gentle',
       luckyFocus: 'Confidence',
-      message: 'Being strong and being kind are not opposites — they are partners.',
+      message: 'Being strong and being kind are not opposites. They are partners.',
     ),
     DailyFortune(
       energy: 'Clear Signal',
@@ -190,12 +190,12 @@ class FortuneService {
     DailyFortune(
       energy: 'Full Bloom',
       luckyFocus: 'Healing',
-      message: 'Growth shows up at its own pace — yours is right on time.',
+      message: 'Growth shows up at its own pace. Yours is right on time.',
     ),
     DailyFortune(
       energy: 'Anchored',
       luckyFocus: 'Calm',
-      message: 'What grounds you is already within you — return to it.',
+      message: 'What grounds you is already within you. Return to it.',
     ),
     DailyFortune(
       energy: 'Honest Effort',
@@ -215,7 +215,7 @@ class FortuneService {
     DailyFortune(
       energy: 'Tender Care',
       luckyFocus: 'Healing',
-      message: 'Looking after yourself is not optional — it is the foundation.',
+      message: 'Looking after yourself is not optional. It is the foundation.',
     ),
     DailyFortune(
       energy: 'Momentum',
@@ -225,7 +225,7 @@ class FortuneService {
     DailyFortune(
       energy: 'Inner Peace',
       luckyFocus: 'Calm',
-      message: 'Peace is not found when everything is perfect — it is practiced daily.',
+      message: 'Peace is not found when everything is perfect. It is practiced daily.',
     ),
     DailyFortune(
       energy: 'Sunrise Energy',

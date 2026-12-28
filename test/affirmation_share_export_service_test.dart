@@ -74,7 +74,7 @@ void main() {
   test('share text body format is unchanged', () {
     expect(
       AffirmationShareExportService.shareTextBody(shareAffirmation),
-      '${shareAffirmation.text}\n\n— Positive Phill by Possum Mattern Studios',
+      '${shareAffirmation.text}\n\nPositive Phill by Possum Mattern Studios',
     );
   });
 

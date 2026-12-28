@@ -776,7 +776,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 leading: Icon(Icons.mail_outline, color: colorScheme.primary),
                 title: const Text('Contact'),
-                subtitle: const Text('Questions or feedback—we read every note'),
+                subtitle: const Text('Questions or feedback. We read every note.'),
                 trailing: const Icon(Icons.open_in_new, size: 20),
                 onTap: () {
                   HapticsService.feedback(FeedbackType.selection);

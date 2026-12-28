@@ -26,7 +26,7 @@ class BoardVideoBackground extends StatefulWidget {
   /// Always invoked from a post-frame callback.
   final VoidCallback? onPlaybackUnavailable;
 
-  /// Surface visibility — callbacks are deferred to the next frame (never sync
+  /// Surface visibility. Callbacks are deferred to the next frame (never sync
   /// during init/build/dispose).
   final ValueChanged<bool>? onPresentationChanged;
 
