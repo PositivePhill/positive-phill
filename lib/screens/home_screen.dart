@@ -472,6 +472,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final videoChosen = videoPreset != BoardVideoPreset.none;
               // Poster only: never mount (or start downloading) the video.
               final reduceMotion = ReduceMotion.of(context);
+              final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
 
               Widget bgWidget =
                   ColoredBox(color: Theme.of(context).scaffoldBackgroundColor);
@@ -535,6 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Positioned.fill(child: bgWidget),
                   if (videoChosen &&
+                      routeCurrent &&
                       !reduceMotion &&
                       !_videoUnavailableThisSession.contains(videoPreset))
                     Positioned.fill(

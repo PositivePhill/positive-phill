@@ -10,6 +10,8 @@ import 'package:positive_phill/services/ads_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
+import 'package:positive_phill/widgets/board_room_background.dart';
+import 'package:positive_phill/widgets/breath_pause.dart';
 import 'package:positive_phill/widgets/celebration_animation.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
@@ -27,6 +29,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
  /* List<AffirmationCategory> _selectedCategories = []; */
   List<Affirmation> _sessionPack = [];
   int _currentIndex = 0;
+  bool _awaitingBreath = false;
   bool _sessionStarted = false;
   bool _sessionCompleted = false;
   bool _showCelebration = false;
@@ -49,7 +52,8 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
     if (!mounted) return;
     setState(() {
       _sessionPack = pack;
-      _sessionStarted = true;
+      _awaitingBreath = true;
+      _sessionStarted = false;
       _currentIndex = 0;
     });
   }
@@ -83,32 +87,53 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    /* not currently used but might use later or delete */
-  /*  final textTheme = Theme.of(context).textTheme; */
-
     return CelebrationAnimation(
       trigger: _showCelebration,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('Daily Session', style: TextStyle(color: colorScheme.onSurface)),
-          leading: IconButton(
-            icon: Icon(Icons.close, color: colorScheme.onSurface),
-            onPressed: () => context.pop(),
-          ),
-        ),
-        body: SafeArea(
-          child: !_sessionStarted
-              ? CategorySelection(onConfirm: _startSessionWithCategories)
-              : _sessionCompleted
-                  ? CompletionScreen(onDone: () => context.pop())
-                  : SessionContent(
-                      affirmation: _sessionPack[_currentIndex],
-                      currentIndex: _currentIndex,
-                      totalCount: _sessionPack.length,
-                      onNext: _onNext,
-                    ),
-        ),
+      child: BoardRoomBackground(
+        builder: (context, busyBackdrop) {
+          final foreground = boardRoomForeground(context, busyBackdrop);
+          return Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              title: Text('Daily Session', style: TextStyle(color: foreground)),
+              leading: IconButton(
+                icon: Icon(Icons.close, color: foreground),
+                onPressed: () => context.pop(),
+              ),
+            ),
+            body: SafeArea(
+              child: _awaitingBreath
+                  ? BreathPause(
+                      busyBackdrop: busyBackdrop,
+                      onContinue: () {
+                        if (!mounted) return;
+                        setState(() {
+                          _awaitingBreath = false;
+                          _sessionStarted = true;
+                        });
+                      },
+                    )
+                  : !_sessionStarted
+                      ? CategorySelection(
+                          onConfirm: _startSessionWithCategories,
+                          busyBackdrop: busyBackdrop,
+                        )
+                      : _sessionCompleted
+                          ? CompletionScreen(
+                              onDone: () => context.pop(),
+                              busyBackdrop: busyBackdrop,
+                            )
+                          : SessionContent(
+                              affirmation: _sessionPack[_currentIndex],
+                              currentIndex: _currentIndex,
+                              totalCount: _sessionPack.length,
+                              onNext: _onNext,
+                              busyBackdrop: busyBackdrop,
+                            ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -116,8 +141,13 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
 
 class CategorySelection extends StatefulWidget {
   final Future<void> Function(List<AffirmationCategory>) onConfirm;
+  final bool busyBackdrop;
 
-  const CategorySelection({super.key, required this.onConfirm});
+  const CategorySelection({
+    super.key,
+    required this.onConfirm,
+    this.busyBackdrop = false,
+  });
 
   @override
   State<CategorySelection> createState() => _CategorySelectionState();
@@ -140,6 +170,10 @@ class _CategorySelectionState extends State<CategorySelection> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final foreground = boardRoomForeground(context, widget.busyBackdrop);
+    final muted = widget.busyBackdrop
+        ? Colors.white.withValues(alpha: 0.82)
+        : colorScheme.onSurfaceVariant;
 
     return Center(
       child: ConstrainedBox(
@@ -152,7 +186,7 @@ class _CategorySelectionState extends State<CategorySelection> {
               Text(
                 'Choose your focus',
                 style: textTheme.headlineMedium?.copyWith(
-                  color: colorScheme.onSurface,
+                  color: foreground,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -160,7 +194,7 @@ class _CategorySelectionState extends State<CategorySelection> {
               Text(
                 'Pick one or more themes. This takes a couple of quiet minutes.',
                 style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                  color: muted,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -299,6 +333,7 @@ class SessionContent extends StatelessWidget {
   final int currentIndex;
   final int totalCount;
   final VoidCallback onNext;
+  final bool busyBackdrop;
 
   const SessionContent({
     super.key,
@@ -306,6 +341,7 @@ class SessionContent extends StatelessWidget {
     required this.currentIndex,
     required this.totalCount,
     required this.onNext,
+    this.busyBackdrop = false,
   });
 
   @override
@@ -326,7 +362,9 @@ class SessionContent extends StatelessWidget {
           Text(
             'Card ${currentIndex + 1} of $totalCount',
             style: textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+              color: busyBackdrop
+                  ? Colors.white.withValues(alpha: 0.86)
+                  : colorScheme.onSurfaceVariant,
             ),
           ),
           const Spacer(),
@@ -363,8 +401,13 @@ class SessionContent extends StatelessWidget {
 
 class CompletionScreen extends StatelessWidget {
   final VoidCallback onDone;
+  final bool busyBackdrop;
 
-  const CompletionScreen({super.key, required this.onDone});
+  const CompletionScreen({
+    super.key,
+    required this.onDone,
+    this.busyBackdrop = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +437,9 @@ class CompletionScreen extends StatelessWidget {
           Text(
             'You showed up for yourself today.',
             style: textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+              color: busyBackdrop
+                  ? Colors.white.withValues(alpha: 0.86)
+                  : colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
