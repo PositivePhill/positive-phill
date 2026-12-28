@@ -10,7 +10,9 @@ enum BoardVideoPreset {
   cosmicDrift;
 
   /// Preset written once for a proven fresh install (no saved preferences).
-  static const BoardVideoPreset freshInstallDefault = BoardVideoPreset.rainWindow;
+  /// Forest Light is the bright daytime loop used as the 2027 default.
+  static const BoardVideoPreset freshInstallDefault =
+      BoardVideoPreset.forestLight;
 
   /// Stable id for persistence (snake_case; `none` is stored explicitly).
   String get storageId => switch (this) {

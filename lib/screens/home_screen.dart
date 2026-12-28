@@ -108,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // and gives TtsProvider time to settle between page changes.
   Timer? _autoReadDebounce;
 
-  // Mood state (local — persisted via StorageService)
+  // Mood state (local, persisted via StorageService)
   DailyMood? _selectedMood;
 
   ValueNotifier<int>? _levelUpNotifier;
@@ -318,7 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!tts.autoRead || !tts.voiceEnabled) return;
 
     // Debounce so the previous TTS cancel callback has time to flush before
-    // we issue a new speak() — fixes auto-read missing on rapid swipes.
+    // we issue a new speak(). This fixes auto-read missing on rapid swipes.
     _autoReadDebounce = Timer(const Duration(milliseconds: 180), () {
       if (!mounted) return;
       if (index < 0 || index >= _currentPack.length) return;
@@ -406,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onBoardVideoUnavailable(BoardVideoPreset preset) {
     if (!mounted || _videoUnavailableThisSession.contains(preset)) return;
     if (kDebugMode) {
-      debugPrint('Home: ${preset.name} unavailable this session — poster kept');
+      debugPrint('Home: ${preset.name} unavailable this session, poster kept');
     }
     setState(() => _videoUnavailableThisSession.add(preset));
   }
@@ -771,9 +771,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             vertical: 24, horizontal: 16),
                                         decoration: BoxDecoration(
-                                          color: colorScheme.secondaryContainer,
+                                          color: colorScheme.surface
+                                              .withValues(alpha: 0.92),
                                           borderRadius: BorderRadius.circular(
                                               AppRadius.lg),
+                                          border: Border.all(
+                                            color: colorScheme.secondary
+                                                .withValues(alpha: 0.28),
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: colorScheme.shadow
+                                                  .withValues(alpha: 0.08),
+                                              blurRadius: 18,
+                                              offset: const Offset(0, 8),
+                                            ),
+                                          ],
                                         ),
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
@@ -797,8 +810,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 textAlign: TextAlign.center,
                                                 style: textTheme.titleMedium
                                                     ?.copyWith(
-                                                  color: colorScheme
-                                                      .onSecondaryContainer,
+                                                  color: colorScheme.onSurface,
                                                   fontStyle: FontStyle.italic,
                                                 ),
                                               ),
@@ -1267,8 +1279,8 @@ class _HomeReadabilityScrim extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.black.withValues(alpha: 0.5),
-            Colors.black.withValues(alpha: 0.72),
+            Colors.black.withValues(alpha: 0.28),
+            Colors.black.withValues(alpha: 0.46),
           ],
         ),
       ),

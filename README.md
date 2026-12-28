@@ -1,6 +1,6 @@
 # Positive Phill
 
-![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.6.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20Web-teal.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B.svg?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2.svg?logo=dart&logoColor=white)
@@ -35,7 +35,7 @@ Each day you get a theme line, a five-card affirmation pack, a short “today’
 - **Reset moment (rescue)** with calm / hype / focus / healing / confidence intents, optional ritual timer (1 / 3 / 5 min), and sanctuary ambient loops
 - **Gamification**: XP and levels (200 XP per level), streaks, confetti celebrations, daily quests (+5 XP each, +15 when all complete), and a monthly session heatmap
 - **Focus mode** that quietens home chrome so the deck stays front and center
-- **Inspirational board**: upload a photo, reposition it, pick a gradient, or use a looping video preset (rain, ocean, forest, campfire, cosmic)
+- **Inspirational board**: upload a photo, reposition it, pick a gradient, or use a looping video preset (rain, ocean, forest, campfire, cosmic). Fresh installs open on Forest Light.
 - **Appearance**: light / dark theme, accent presets, text backlight for busy backgrounds
 - **Daily reminders** via local notifications on mobile (scheduled time in Settings)
 - **Extra packs**: one free extra pack per day; additional packs unlock through a rewarded ad on Android / iOS (ads are skipped on web)
@@ -55,7 +55,7 @@ Each day you get a theme line, a five-card affirmation pack, a short “today’
 | Notifications | flutter_local_notifications + timezone |
 | Hosting (demo) | GitHub Pages from `/docs` |
 
-Requires Dart SDK `^3.6.0` (see `pubspec.yaml`). App version: **1.5.0**.
+Requires Dart SDK `^3.6.0` (see `pubspec.yaml`). App version: **1.6.0**.
 
 ## How to run it locally
 

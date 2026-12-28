@@ -19,7 +19,7 @@ class AffirmationShareExportService {
   AffirmationShareExportService._();
 
   static String shareTextBody(Affirmation affirmation) =>
-      '${affirmation.text}\n\n— Positive Phill by Possum Mattern Studios';
+      '${affirmation.text}\n\nPositive Phill by Possum Mattern Studios';
 
   static Future<Uint8List?> renderSharePng({
     required BuildContext context,

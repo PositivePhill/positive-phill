@@ -37,7 +37,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       p.addListener(_onUserProviderChanged);
     });
     unawaited(_resolve());
-    // Quest: visit favorites screen — fire after first frame
+    // Quest: visit favorites screen, fire after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(completeQuest(context, QuestType.visitedFavorites));

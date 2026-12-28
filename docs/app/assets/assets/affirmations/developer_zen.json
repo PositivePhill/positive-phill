@@ -11,7 +11,7 @@
     { "id": "developer_zen_004", "text": "I communicate kindly in reviews and celebrate small wins.", "category": "social" },
     { "id": "developer_zen_005", "text": "I step away when I need rest and return with fresh perspective.", "category": "calm" },
     { "id": "developer_zen_006", "text": "I trust my process; complex systems become clear one layer at a time.", "category": "focus" },
-    { "id": "developer_zen_007", "text": "I am resilient when builds fail—each fix makes me stronger.", "category": "confidence" },
+    { "id": "developer_zen_007", "text": "I am resilient when builds fail. Each fix makes me stronger.", "category": "confidence" },
     { "id": "developer_zen_008", "text": "I craft quality with intention, without chasing impossible perfection.", "category": "discipline" }
   ]
 }

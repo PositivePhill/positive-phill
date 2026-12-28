@@ -93,7 +93,7 @@ class MoodBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Centered, stronger label — survives custom backgrounds
+        // Centered, stronger label that survives custom backgrounds
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Center(

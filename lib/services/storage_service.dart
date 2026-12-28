@@ -94,7 +94,7 @@ class StorageService {
     await StorageService().getBoardVideoPreset();
   }
 
-  /// One-time: devices without a stored preset get Rain Window when no other
+  /// One-time: devices without a stored preset get Forest Light when no other
   /// app preference exists (fresh install), otherwise an explicit `none`.
   static Future<void> _migrateBoardVideoDefaultIfNeeded(
     SharedPreferences prefs,
@@ -601,7 +601,7 @@ class StorageService {
   }
 
   /// Persists chosen soundscape id (`SanctuarySoundscape.storageId`).
-  /// Clearing selection is not surfaced in UI v1.3 — pass null to remove key if needed later.
+  /// Clearing selection is not surfaced in UI v1.3. Pass null to remove key if needed later.
   Future<void> setSanctuarySoundscape(String? id) async {
     try {
       final prefs = await SharedPreferences.getInstance();

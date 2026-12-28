@@ -21,7 +21,7 @@ class StreakDisplay extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final gradAlpha = stressedBackdrop ? (isLight ? 0.42 : 0.30) : 0.2;
+    final gradAlpha = stressedBackdrop ? (isLight ? 0.72 : 0.42) : 0.28;
     final borderAlpha = stressedBackdrop ? 0.38 : 0.2;
 
     final subtitleColor = stressedBackdrop

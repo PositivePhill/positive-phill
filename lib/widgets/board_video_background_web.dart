@@ -28,7 +28,7 @@ class BoardVideoBackground extends StatefulWidget {
   /// Always invoked from a post-frame callback.
   final VoidCallback? onPlaybackUnavailable;
 
-  /// Surface visibility — callbacks are deferred to the next frame (never sync
+  /// Surface visibility. Callbacks are deferred to the next frame (never sync
   /// during init/build/dispose).
   final ValueChanged<bool>? onPresentationChanged;
 
@@ -149,7 +149,7 @@ class _BoardVideoBackgroundState extends State<BoardVideoBackground> {
         final name = e is html.DomException ? e.name : '';
         if (name == 'NotAllowedError') {
           // Autoplay policy refusal: keep the poster, keep the preference.
-          _log('autoplay not allowed — poster stays');
+          _log('autoplay not allowed, poster stays');
           return;
         }
         if (name == 'AbortError') return;

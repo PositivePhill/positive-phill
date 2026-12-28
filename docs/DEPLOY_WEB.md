@@ -1,4 +1,4 @@
-# 🌟 Positive Phill — Web Deployment Runbook
+# Positive Phill Web Deployment Runbook
 
 ## 🧭 Overview
 - 🏠 **Hosting:** GitHub Pages (legacy branch build, HTTPS enforced)
@@ -337,7 +337,7 @@ Keep evidence outside the repository so it never gets committed.
 
 ---
 
-## 🚢 Deploy Steps (PowerShell) — future release step
+## Deploy Steps (PowerShell), future release step
 
 Requires explicit release authorization, the merged and validated source commit, and an
 accepted artifact. Not part of source or release-prep PRs.
@@ -441,7 +441,7 @@ browser version. Unsupported devices are NOT RUN or BLOCKED. Simulated browser s
 (DevTools emulation, emulated `prefers-reduced-motion`) are recorded as simulated. They
 are not real-device results.
 
-- [ ] Fresh install (clean profile) → default background is Rain Window.
+- [ ] Fresh install (clean profile) → default background is Forest Light.
 - [ ] Returning user (v1.5 profile) → saved preferences preserved.
 - [ ] Explicit **None** background stays None after reload.
 - [ ] Poster-to-video transition on Home.

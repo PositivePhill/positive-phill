@@ -35,10 +35,10 @@ class AppSpacing {
 
 /// Border radius constants for consistent rounded corners
 class AppRadius {
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
-  static const double xl = 24.0;
+  static const double sm = 10.0;
+  static const double md = 16.0;
+  static const double lg = 22.0;
+  static const double xl = 28.0;
 }
 
 // =============================================================================
@@ -79,74 +79,61 @@ extension TextStyleExtensions on TextStyle {
 // COLORS
 // =============================================================================
 
-/// Premium calm color palette for light mode
-/// Sophisticated pastels with soothing tones
+/// Bright 2027 light palette: cream surfaces, clearer lavender, mint accents.
 class LightModeColors {
-  // Primary: Soft lavender for calm and positivity
-  static const lightPrimary = Color(0xFF7B68EE);
+  static const lightPrimary = Color(0xFF6F5CFF);
   static const lightOnPrimary = Color(0xFFFFFFFF);
-  static const lightPrimaryContainer = Color(0xFFE8E4FF);
-  static const lightOnPrimaryContainer = Color(0xFF2A1B5E);
+  static const lightPrimaryContainer = Color(0xFFEDE9FF);
+  static const lightOnPrimaryContainer = Color(0xFF24165C);
 
-  // Secondary: Calming teal
-  static const lightSecondary = Color(0xFF4ECDC4);
+  static const lightSecondary = Color(0xFF1FB8AE);
   static const lightOnSecondary = Color(0xFFFFFFFF);
 
-  // Tertiary: Warm peach accent
-  static const lightTertiary = Color(0xFFFFB88C);
-  static const lightOnTertiary = Color(0xFF4A2800);
+  static const lightTertiary = Color(0xFFFF9F6B);
+  static const lightOnTertiary = Color(0xFF3D2200);
 
-  // Error colors
   static const lightError = Color(0xFFE85D75);
   static const lightOnError = Color(0xFFFFFFFF);
   static const lightErrorContainer = Color(0xFFFFE4E8);
   static const lightOnErrorContainer = Color(0xFF5C1520);
 
-  // Surface and background: Soft cream and white
-  static const lightSurface = Color(0xFFFFFBFF);
-  static const lightOnSurface = Color(0xFF1C1B1F);
-  static const lightBackground = Color(0xFFF8F6FA);
-  static const lightSurfaceVariant = Color(0xFFF2EFFA);
-  static const lightOnSurfaceVariant = Color(0xFF4A4458);
+  static const lightSurface = Color(0xFFFFFFFF);
+  static const lightOnSurface = Color(0xFF1A1730);
+  static const lightBackground = Color(0xFFFFF8F1);
+  static const lightSurfaceVariant = Color(0xFFF6F1FF);
+  static const lightOnSurfaceVariant = Color(0xFF4A4560);
 
-  // Outline and shadow
-  static const lightOutline = Color(0xFFCAC4D0);
+  static const lightOutline = Color(0xFFD5CEE0);
   static const lightShadow = Color(0xFF000000);
-  static const lightInversePrimary = Color(0xFFD0BCFF);
+  static const lightInversePrimary = Color(0xFFD4CBFF);
 }
 
-/// Premium calm dark mode colors
+/// Lifted dark palette so night mode stays readable without looking muddy.
 class DarkModeColors {
-  // Primary: Soft lavender adapted for dark mode
-  static const darkPrimary = Color(0xFFD0BCFF);
-  static const darkOnPrimary = Color(0xFF2A1B5E);
-  static const darkPrimaryContainer = Color(0xFF4A3B7A);
-  static const darkOnPrimaryContainer = Color(0xFFE8E4FF);
+  static const darkPrimary = Color(0xFFD4CBFF);
+  static const darkOnPrimary = Color(0xFF24165C);
+  static const darkPrimaryContainer = Color(0xFF4C3F86);
+  static const darkOnPrimaryContainer = Color(0xFFF0ECFF);
 
-  // Secondary: Muted teal for dark mode
-  static const darkSecondary = Color(0xFF80E8E0);
-  static const darkOnSecondary = Color(0xFF003735);
+  static const darkSecondary = Color(0xFF7EE8DF);
+  static const darkOnSecondary = Color(0xFF003734);
 
-  // Tertiary: Warm peach for dark mode
-  static const darkTertiary = Color(0xFFFFDDB3);
-  static const darkOnTertiary = Color(0xFF4A2800);
+  static const darkTertiary = Color(0xFFFFC9A3);
+  static const darkOnTertiary = Color(0xFF3D2200);
 
-  // Error colors
   static const darkError = Color(0xFFFFB4AB);
   static const darkOnError = Color(0xFF690005);
   static const darkErrorContainer = Color(0xFF93000A);
   static const darkOnErrorContainer = Color(0xFFFFDAD6);
 
-  // Surface and background: Deep navy/charcoal
-  static const darkSurface = Color(0xFF1C1B1F);
-  static const darkOnSurface = Color(0xFFE6E1E5);
-  static const darkSurfaceVariant = Color(0xFF2B2930);
-  static const darkOnSurfaceVariant = Color(0xFFCAC4D0);
+  static const darkSurface = Color(0xFF24222C);
+  static const darkOnSurface = Color(0xFFF3EEF6);
+  static const darkSurfaceVariant = Color(0xFF322F3A);
+  static const darkOnSurfaceVariant = Color(0xFFD4CEDA);
 
-  // Outline and shadow
-  static const darkOutline = Color(0xFF938F99);
+  static const darkOutline = Color(0xFF9A94A3);
   static const darkShadow = Color(0xFF000000);
-  static const darkInversePrimary = Color(0xFF7B68EE);
+  static const darkInversePrimary = Color(0xFF6F5CFF);
 }
 
 /// Font size constants

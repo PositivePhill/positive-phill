@@ -43,7 +43,7 @@ class QuestProvider with ChangeNotifier {
       next = DailyQuests(date: _todayString());
     }
     if (_mutationGeneration != loadStartedGen) {
-      // Memory was mutated while we read storage — do not overwrite.
+      // Memory was mutated while we read storage, so do not overwrite.
       _loaded = true;
       notifyListeners();
       return;
@@ -82,7 +82,7 @@ class QuestProvider with ChangeNotifier {
     final updated = Set<QuestType>.from(_quests.completed)..add(type);
     _quests = _quests.copyWith(completed: updated);
 
-    // All-complete bonus — paid exactly once via bonusPaid flag
+    // All-complete bonus, paid exactly once via bonusPaid flag
     if (_quests.allComplete && !_quests.bonusPaid) {
       xpEarned += 15;
       _quests = _quests.copyWith(bonusPaid: true);

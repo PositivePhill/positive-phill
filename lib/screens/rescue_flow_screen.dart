@@ -46,7 +46,7 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
   String? _loadError;
   bool _readyForAutoRead = false;
 
-  /// Mirrors [HomeScreen] debounce — coalesce swipes before [TtsProvider.speak].
+  /// Mirrors [HomeScreen] debounce and coalesces swipes before [TtsProvider.speak].
   Timer? _autoReadDebounce;
 
   /// Periodic advance while ritual countdown is active.

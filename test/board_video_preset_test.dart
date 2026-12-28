@@ -45,7 +45,7 @@ void main() {
         BoardVideoPreset.forestLight);
   });
 
-  test('fresh-install default is Rain Window', () {
-    expect(BoardVideoPreset.freshInstallDefault, BoardVideoPreset.rainWindow);
+  test('fresh-install default is Forest Light', () {
+    expect(BoardVideoPreset.freshInstallDefault, BoardVideoPreset.forestLight);
   });
 }

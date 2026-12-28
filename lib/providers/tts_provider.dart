@@ -17,7 +17,7 @@ class TtsProvider with ChangeNotifier {
   String? _currentText;
   List<Map<String, String>> _availableVoices = [];
 
-  // Monotonic counter — used by speak() to defeat late cancel-handler races
+  // Monotonic counter used by speak() to defeat late cancel-handler races
   // and to skip stale calls when newer requests have already taken over.
   int _speakSeq = 0;
 

@@ -7,7 +7,7 @@ import 'package:positive_phill/theme.dart';
 
 /// Countdown controls for Rescue Flow (no gamification hooks).
 ///
-/// Callbacks mirror user actions — used by Rescue Flow for guided auto-advance.
+/// Callbacks mirror user actions and are used by Rescue Flow for guided auto-advance.
 class RitualTimerBar extends StatelessWidget {
   const RitualTimerBar({
     super.key,

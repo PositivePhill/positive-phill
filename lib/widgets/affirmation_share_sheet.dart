@@ -117,7 +117,7 @@ Future<void> showAffirmationShareSheet({
                     messenger.showMotionAwareSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Could not create image — try Share text or Copy',
+                          'Could not create image. Try Share text or Copy.',
                         ),
                         behavior: SnackBarBehavior.floating,
                       ),
