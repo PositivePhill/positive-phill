@@ -18,15 +18,22 @@ class IntentCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.9),
+      color: colorScheme.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Padding(
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: colorScheme.outline.withValues(alpha: 0.16),
+            ),
+          ),
+          child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           child: Row(
             children: [
@@ -64,6 +71,7 @@ class IntentCard extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ],
+          ),
           ),
         ),
       ),

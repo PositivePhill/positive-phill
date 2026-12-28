@@ -420,10 +420,10 @@ class StorageService {
   Future<double> getTtsSpeechRate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getDouble(_ttsSpeechRateKey) ?? 0.40;
+      return prefs.getDouble(_ttsSpeechRateKey) ?? 0.50;
     } catch (e) {
       debugPrint('Failed to load tts speech rate: $e');
-      return 0.40;
+      return 0.50;
     }
   }
 

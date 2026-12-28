@@ -150,7 +150,7 @@ class _CategorySelectionState extends State<CategorySelection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Choose Your Focus',
+                'Choose your focus',
                 style: textTheme.headlineMedium?.copyWith(
                   color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -158,7 +158,7 @@ class _CategorySelectionState extends State<CategorySelection> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Select one or more categories for your 2-3 minute session',
+                'Pick one or more themes. This takes a couple of quiet minutes.',
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -229,9 +229,15 @@ class CategoryCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
    final textTheme = Theme.of(context).textTheme;
 
-    final borderColor = isSelected ? colorScheme.primary : colorScheme.outline.withValues(alpha: 0.2);
-    final bg = isSelected ? colorScheme.secondaryContainer : colorScheme.primaryContainer;
-    final textColor = isSelected ? colorScheme.onSecondaryContainer : colorScheme.onPrimaryContainer;
+    final borderColor = isSelected
+        ? colorScheme.primary
+        : colorScheme.outline.withValues(alpha: 0.18);
+    final bg = isSelected
+        ? colorScheme.primaryContainer
+        : colorScheme.surface;
+    final textColor = isSelected
+        ? colorScheme.onPrimaryContainer
+        : colorScheme.onSurface;
 
     return InkWell(
       onTap: onTap,
@@ -246,6 +252,13 @@ class CategoryCard extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: borderColor, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: colorScheme.shadow.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Stack(
           children: [
@@ -311,7 +324,7 @@ class SessionContent extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            '${currentIndex + 1} of $totalCount',
+            'Card ${currentIndex + 1} of $totalCount',
             style: textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -370,7 +383,7 @@ class CompletionScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
-            'Session Complete!',
+            'Session complete',
             style: textTheme.headlineLarge?.copyWith(
               color: colorScheme.primary,
               fontWeight: FontWeight.bold,
@@ -379,7 +392,7 @@ class CompletionScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Nice work! You earned:',
+            'You showed up for yourself today.',
             style: textTheme.titleMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),

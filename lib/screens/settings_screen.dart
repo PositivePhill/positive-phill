@@ -632,6 +632,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         colorScheme.onSurfaceVariant)),
                       ],
                     ),
+                    Text(
+                      '0.50 is the natural pace. The system voice is used until you pick one.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
                     Slider(
                       value: tts.speechRate,
                       min: 0.25,

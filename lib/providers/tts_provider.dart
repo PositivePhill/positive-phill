@@ -105,7 +105,7 @@ class TtsProvider with ChangeNotifier {
       }
       _availableVoices = parsed;
       notifyListeners();
-      await _applyPreferredVoiceIfNeeded();
+      await _resolveSavedVoiceLocale();
     } catch (e) {
       debugPrint('TtsProvider: could not load voices: $e');
     }
@@ -127,23 +127,17 @@ class TtsProvider with ChangeNotifier {
     return parsed;
   }
 
-  Future<void> _applyPreferredVoiceIfNeeded() async {
-    if (_selectedVoiceName != null) {
-      for (final voice in _availableVoices) {
-        if (voice['name'] == _selectedVoiceName) {
-          _selectedVoiceLocale = voice['locale'];
-          await _applySettings();
-          break;
-        }
+  /// Keep a voice the user chose. Do not auto-pick a named voice: several
+  /// device voices sound slow or synthetic when forced as the default.
+  Future<void> _resolveSavedVoiceLocale() async {
+    if (_selectedVoiceName == null) return;
+    for (final voice in _availableVoices) {
+      if (voice['name'] == _selectedVoiceName) {
+        _selectedVoiceLocale = voice['locale'];
+        await _applySettings();
+        break;
       }
-      return;
     }
-    final preferred = pickCalmEnglishVoice(_availableVoices);
-    if (preferred == null) return;
-    _selectedVoiceName = preferred['name'];
-    _selectedVoiceLocale = preferred['locale'];
-    notifyListeners();
-    await _applySettings();
   }
 
   Future<void> speak(String text) async {
