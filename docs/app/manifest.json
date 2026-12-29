@@ -8,6 +8,14 @@
     "description": "Positive Phill",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "shortcuts": [
+        {
+            "name": "Today's glance",
+            "short_name": "Glance",
+            "description": "Open today's affirmation",
+            "url": "./#/glance"
+        }
+    ],
     "icons": [
         {
             "src": "icons/Icon-192.png",
