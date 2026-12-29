@@ -94,8 +94,9 @@ class StorageService {
     await StorageService().getBoardVideoPreset();
   }
 
-  /// One-time: devices without a stored preset get Forest Light when no other
+  /// One-time: devices without a stored preset get Ocean Calm when no other
   /// app preference exists (fresh install), otherwise an explicit `none`.
+  /// A preset the person already saved is left unchanged.
   static Future<void> _migrateBoardVideoDefaultIfNeeded(
     SharedPreferences prefs,
   ) async {

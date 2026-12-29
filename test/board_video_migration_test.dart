@@ -23,9 +23,9 @@ void main() {
   });
 
   group('first launch after upgrade', () {
-    test('proven fresh install gets Forest Light', () async {
-      expect(await _launch({}), BoardVideoPreset.forestLight);
-      expect(await _stored(), 'forest_light');
+    test('proven fresh install gets Ocean Calm', () async {
+      expect(await _launch({}), BoardVideoPreset.oceanCalm);
+      expect(await _stored(), 'ocean_calm');
     });
 
     test('saved Rain Window is kept', () async {
@@ -120,7 +120,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_progress', '{}');
       await StorageService.hydrateBoardVideoPresetOnLaunch();
-      expect(StorageService.boardVideoPreset.value, BoardVideoPreset.forestLight);
+      expect(StorageService.boardVideoPreset.value, BoardVideoPreset.oceanCalm);
     });
 
     test('choosing None persists explicitly and survives relaunch', () async {

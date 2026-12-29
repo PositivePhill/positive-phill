@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' if (dart.library.html) 'package:positive_phill/io_stub.dart' as io;
+import 'dart:io' if (dart.library.html) 'package:positive_phill/io_stub.dart'
+    as io;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/accent_preset_sheet.dart';
 import 'package:positive_phill/widgets/background_style_sheet.dart';
+import 'package:positive_phill/widgets/board_room_background.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 import 'package:positive_phill/widgets/sanctuary_sounds_sheet.dart';
 
@@ -199,8 +201,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadVersion() async {
     final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
-    setState(() =>
-        _versionLabel = 'Version ${info.version} (${info.buildNumber})');
+    setState(
+        () => _versionLabel = 'Version ${info.version} (${info.buildNumber})');
   }
 
   Future<void> _openExternalUrl(String url) async {
@@ -233,8 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       final uri = Uri.parse(
           'mailto:possummattern@gmail.com?subject=$subject&body=$body');
-      final ok =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showMotionAwareSnackBar(
           const SnackBar(content: Text('Could not open email client')),
@@ -335,8 +336,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await quest.reset();
                 if (!context.mounted) return;
                 messenger.showMotionAwareSnackBar(
-                  const SnackBar(
-                      content: Text('Progress reset successfully')),
+                  const SnackBar(content: Text('Progress reset successfully')),
                 );
               },
               child: const Text('Reset'),
@@ -418,12 +418,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: AppSpacing.horizontalLg,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       child: Text(
         title,
         style: textTheme.titleSmall?.copyWith(
-          color: colorScheme.primary,
-          fontWeight: FontWeight.bold,
+          color: colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _group(BuildContext context, List<Widget> children) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Material(
+        color: scheme.surface.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
         ),
       ),
     );
@@ -436,390 +453,427 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final tts = context.watch<TtsProvider>();
     final sanctuary = context.watch<SanctuaryAudioProvider>();
 
-    return Scaffold(
-      appBar: AppBar(
-        title:
-            Text('Settings', style: TextStyle(color: colorScheme.onSurface)),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: ListView(
-            children: [
-              // ─────────────────────────────────────────────────────────────
-              // APPEARANCE
-              // ─────────────────────────────────────────────────────────────
-              const SizedBox(height: AppSpacing.md),
-              _sectionHeader(context, 'Appearance'),
-              SwitchListTile(
-                title: const Text('Text Backlight'),
-                subtitle: const Text(
-                    'Adds a subtle shadow behind text for readability'),
-                value: _textBacklightEnabled,
-                onChanged: (value) async {
-                  HapticsService.feedback(FeedbackType.selection);
-                  await _storage.setTextBacklightEnabled(value);
-                  if (mounted) setState(() => _textBacklightEnabled = value);
-                },
-                secondary: Icon(Icons.text_fields,
-                    color: colorScheme.primary, size: 24),
-              ),
-              SwitchListTile(
-                title: const Text('Dark Mode'),
-                subtitle: const Text('Toggle dark theme'),
-                value: themeProvider.themeMode == ThemeMode.dark,
-                onChanged: (value) {
-                  HapticsService.feedback(FeedbackType.selection);
-                  themeProvider.setThemeMode(
-                    value ? ThemeMode.dark : ThemeMode.light,
-                  );
-                },
-                secondary: Icon(
-                  themeProvider.themeMode == ThemeMode.dark
-                      ? Icons.dark_mode
-                      : Icons.light_mode,
-                  color: colorScheme.primary,
-                  size: 24,
-                ),
-              ),
-              ListTile(
-                leading: Icon(Icons.palette_outlined,
-                    color: colorScheme.primary),
-                title: const Text('Accent Color'),
-                subtitle: Text(themeProvider.accentPreset.displayName),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () async {
-                  HapticsService.feedback(FeedbackType.selection);
-                  await showAccentPresetSheet(context);
-                },
-              ),
-              SwitchListTile(
-                title: const Text('Focus Mode'),
-                subtitle: const Text(
-                    'Hide XP, streak, and buttons for a calmer experience'),
-                value: _zenModeEnabled,
-                onChanged: (value) async {
-                  HapticsService.feedback(FeedbackType.selection);
-                  await _storage.setZenModeEnabled(value);
-                  if (mounted) setState(() => _zenModeEnabled = value);
-                },
-                secondary: Icon(Icons.self_improvement,
-                    color: colorScheme.primary, size: 24),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: StorageService.reduceMotion,
-                builder: (context, reduceMotion, _) {
-                  final systemReduces = ReduceMotion.systemRequestOf(context);
-                  return SwitchListTile(
-                    title: const Text('Reduce Motion'),
-                    subtitle: Text(
-                      systemReduces && !reduceMotion
-                          ? 'Already on from your device accessibility '
-                              'settings: posters replace video and animations '
-                              'are minimized'
-                          : 'Show still posters instead of video and minimize '
-                              'animations',
-                    ),
-                    value: reduceMotion,
-                    onChanged: (value) async {
-                      HapticsService.feedback(FeedbackType.selection);
-                      await _storage.setReduceMotion(value);
-                    },
-                    secondary: Icon(Icons.motion_photos_off,
-                        color: colorScheme.primary, size: 24),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.gradient, color: colorScheme.primary),
-                title: const Text('Background Style'),
-                subtitle: Text(_appearanceBackgroundSubtitle()),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () async {
-                  HapticsService.feedback(FeedbackType.selection);
-                  await showBackgroundStyleSheet(
-                    context,
-                    initial: _bgPreset,
-                    onPickImage: _pickBackgroundImage,
-                  );
-                  final p = await _storage.getBackgroundGradientPreset();
-                  final vid = await _storage.getBoardVideoPreset();
-                  if (mounted) {
-                    setState(() {
-                      _bgPreset = p;
-                      _boardVideoPreset = vid;
-                    });
-                  }
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.wallpaper, color: colorScheme.primary),
-                title: const Text('Inspirational Board'),
-                subtitle: Text(
-                  _boardVideoPreset == BoardVideoPreset.none
-                      ? 'Choose an inspirational photo'
-                      : 'Photo shows beneath video until it loads, or clear video',
-                ),
-                trailing: (_customBgPath != null || _customBgWeb != null)
-                    ? IconButton(
-                        icon: Icon(Icons.close, color: colorScheme.primary),
-                        onPressed: _clearBackground,
-                      )
-                    : null,
-                onTap: _pickBackgroundImage,
-              ),
-              if (_customBgPath != null || _customBgWeb != null)
-                ListTile(
-                  leading: Icon(Icons.center_focus_strong,
-                      color: colorScheme.primary),
-                  title: const Text('Reposition Background'),
-                  subtitle: const Text('Adjust how the image is framed'),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: _openRepositionDialog,
-                ),
-              const Divider(),
-
-              // ─────────────────────────────────────────────────────────────
-              // VOICE & TTS
-              // ─────────────────────────────────────────────────────────────
-              _sectionHeader(context, 'Voice & TTS'),
-              SwitchListTile(
-                title: const Text('Voice Enabled'),
-                subtitle: const Text('Read affirmations aloud'),
-                value: tts.voiceEnabled,
-                onChanged: (value) {
-                  HapticsService.feedback(FeedbackType.selection);
-                  tts.setVoiceEnabled(value);
-                },
-                secondary: Icon(Icons.record_voice_over,
-                    color: colorScheme.primary, size: 24),
-              ),
-              SwitchListTile(
-                title: const Text('Auto-Read'),
-                subtitle: const Text(
-                    'Speak each affirmation when swiped. Leave this off for a quieter session.'),
-                value: tts.autoRead,
-                onChanged: tts.voiceEnabled
-                    ? (value) {
-                        HapticsService.feedback(FeedbackType.selection);
-                        tts.setAutoRead(value);
-                      }
-                    : null,
-                secondary: Icon(Icons.autorenew,
-                    color: colorScheme.primary, size: 24),
-              ),
-              Padding(
-                padding: AppSpacing.horizontalLg,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Speech Rate',
-                            style: Theme.of(context).textTheme.bodyMedium),
-                        Text(tts.speechRate.toStringAsFixed(2),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                    color:
-                                        colorScheme.onSurfaceVariant)),
-                      ],
-                    ),
-                    Text(
-                      '0.50 is the natural pace. The system voice is used until you pick one.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                    Slider(
-                      value: tts.speechRate,
-                      min: 0.25,
-                      max: 1.0,
-                      divisions: 15,
-                      onChanged: tts.voiceEnabled
-                          ? (v) => tts.setSpeechRate(v)
-                          : null,
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Pitch',
-                            style: Theme.of(context).textTheme.bodyMedium),
-                        Text(tts.pitch.toStringAsFixed(2),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                    color:
-                                        colorScheme.onSurfaceVariant)),
-                      ],
-                    ),
-                    Slider(
-                      value: tts.pitch,
-                      min: 0.5,
-                      max: 2.0,
-                      divisions: 15,
-                      onChanged: tts.voiceEnabled
-                          ? (v) => tts.setPitch(v)
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-              if (tts.availableVoices.isNotEmpty)
-                ListTile(
-                  leading: Icon(Icons.mic, color: colorScheme.primary),
-                  title: const Text('Voice'),
-                  subtitle: Text(
-                      tts.selectedVoiceName ?? 'System default'),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: tts.voiceEnabled
-                      ? () => _showVoicePickerSheet(context, tts)
-                      : null,
-                ),
-              ListTile(
-                leading:
-                    Icon(Icons.play_circle_outline, color: colorScheme.primary),
-                title: const Text('Preview Voice'),
-                subtitle: const Text('Hear the current voice settings'),
-                onTap: tts.voiceEnabled
-                    ? () {
-                        HapticsService.feedback(FeedbackType.selection);
-                        tts.preview();
-                      }
-                    : null,
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(Icons.graphic_eq_rounded,
-                    color: colorScheme.primary),
-                title: const Text('Sanctuary Sounds'),
-                subtitle: Text(sanctuary.settingsSubtitle()),
-                trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () {
-                  HapticsService.feedback(FeedbackType.selection);
-                  showSanctuarySoundsSheet(context);
-                },
-              ),
-              const Divider(),
-
-              // ─────────────────────────────────────────────────────────────
-              // NOTIFICATIONS
-              // ─────────────────────────────────────────────────────────────
-              _sectionHeader(context, 'Notifications'),
-              SwitchListTile(
-                title: const Text('Daily Reminders'),
-                subtitle: const Text('Get notified for daily sessions'),
-                value: _notificationsEnabled,
-                onChanged: _onNotificationsToggle,
-                secondary: Icon(Icons.notifications,
-                    color: colorScheme.primary),
-              ),
-              ListTile(
-                leading:
-                    Icon(Icons.schedule, color: colorScheme.primary),
-                title: const Text('Reminder Time'),
-                subtitle: Text(_reminderTime.format(context)),
-                trailing: const Icon(Icons.edit, size: 20),
-                onTap: _onReminderTimeTap,
-              ),
-              const Divider(),
-
-              // ─────────────────────────────────────────────────────────────
-              // PROGRESS
-              // ─────────────────────────────────────────────────────────────
-              _sectionHeader(context, 'Progress'),
-              ListTile(
-                leading: Icon(Icons.refresh, color: colorScheme.error),
-                title: const Text('Reset Progress'),
-                subtitle: const Text('Clear all XP, levels, and favorites'),
-                onTap: () {
-                  HapticsService.feedback(FeedbackType.warning);
-                  _showResetDialog(context);
-                },
-              ),
-              const Divider(),
-
-              // ─────────────────────────────────────────────────────────────
-              // ABOUT & STUDIO
-              // ─────────────────────────────────────────────────────────────
-              _sectionHeader(context, 'About & Studio'),
-              ListTile(
-                leading: Icon(Icons.spa_outlined, color: colorScheme.primary),
-                title: const Text('Positive Phill'),
-                subtitle: Text(
-                  '$_versionLabel\n'
-                  'Gentle affirmations for everyday calm.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                ),
-                isThreeLine: true,
-              ),
-              ListTile(
-                leading:
-                    Icon(Icons.apartment_outlined, color: colorScheme.primary),
-                title: const Text('Possum Mattern Studios'),
-                subtitle: const Text('Small studio, thoughtful apps'),
-              ),
-              ListTile(
-                leading: Icon(Icons.language, color: colorScheme.primary),
-                title: const Text('Website'),
-                subtitle: const Text('possummatternstudios.com'),
-                trailing: const Icon(Icons.open_in_new, size: 20),
-                onTap: () {
-                  HapticsService.feedback(FeedbackType.selection);
-                  _openExternalUrl('https://possummatternstudios.com');
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.mail_outline, color: colorScheme.primary),
-                title: const Text('Contact'),
-                subtitle: const Text('Questions or feedback. We read every note.'),
-                trailing: const Icon(Icons.open_in_new, size: 20),
-                onTap: () {
-                  HapticsService.feedback(FeedbackType.selection);
-                  _contactSupport();
-                },
-              ),
-              ListTile(
-                leading:
-                    Icon(Icons.privacy_tip, color: colorScheme.primary),
-                title: const Text('Privacy'),
-                subtitle: const Text('How we handle your data'),
-                trailing: const Icon(Icons.open_in_new, size: 20),
-                onTap: () {
-                  HapticsService.feedback(FeedbackType.selection);
-                  _openExternalUrl(
-                      'https://positivephill.github.io/positive-phill/privacy.html');
-                },
-              ),
-              Padding(
-                padding: AppSpacing.horizontalLg.add(
-                  const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
-                ),
-                child: Text(
-                  'Positive Phill supports daily wellbeing and is not a substitute '
-                  'for professional care.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-            ],
+    return BoardRoomBackground(
+      builder: (context, busyBackdrop) {
+        final foreground = boardRoomForeground(context, busyBackdrop);
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            title: Text('Settings', style: TextStyle(color: foreground)),
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back, color: foreground),
+              onPressed: () => context.pop(),
+            ),
           ),
-        ),
-      ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: ListView(
+                children: [
+                  // ─────────────────────────────────────────────────────────────
+                  // APPEARANCE
+                  // ─────────────────────────────────────────────────────────────
+                  const SizedBox(height: AppSpacing.md),
+                  _group(context, [
+                    _sectionHeader(context, 'Appearance'),
+                    SwitchListTile(
+                      title: const Text('Text Backlight'),
+                      subtitle: const Text(
+                          'Adds a subtle shadow behind text for readability'),
+                      value: _textBacklightEnabled,
+                      onChanged: (value) async {
+                        HapticsService.feedback(FeedbackType.selection);
+                        await _storage.setTextBacklightEnabled(value);
+                        if (mounted) {
+                          setState(() => _textBacklightEnabled = value);
+                        }
+                      },
+                      secondary: Icon(Icons.text_fields,
+                          color: colorScheme.primary, size: 24),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Dark Mode'),
+                      subtitle: const Text('Toggle dark theme'),
+                      value: themeProvider.themeMode == ThemeMode.dark,
+                      onChanged: (value) {
+                        HapticsService.feedback(FeedbackType.selection);
+                        themeProvider.setThemeMode(
+                          value ? ThemeMode.dark : ThemeMode.light,
+                        );
+                      },
+                      secondary: Icon(
+                        themeProvider.themeMode == ThemeMode.dark
+                            ? Icons.dark_mode
+                            : Icons.light_mode,
+                        color: colorScheme.primary,
+                        size: 24,
+                      ),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.palette_outlined,
+                          color: colorScheme.primary),
+                      title: const Text('Accent Color'),
+                      subtitle: Text(themeProvider.accentPreset.displayName),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () async {
+                        HapticsService.feedback(FeedbackType.selection);
+                        await showAccentPresetSheet(context);
+                      },
+                    ),
+                    SwitchListTile(
+                      title: const Text('Focus Mode'),
+                      subtitle: const Text(
+                          'Hide XP, streak, and buttons for a calmer experience'),
+                      value: _zenModeEnabled,
+                      onChanged: (value) async {
+                        HapticsService.feedback(FeedbackType.selection);
+                        await _storage.setZenModeEnabled(value);
+                        if (mounted) setState(() => _zenModeEnabled = value);
+                      },
+                      secondary: Icon(Icons.self_improvement,
+                          color: colorScheme.primary, size: 24),
+                    ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: StorageService.reduceMotion,
+                      builder: (context, reduceMotion, _) {
+                        final systemReduces =
+                            ReduceMotion.systemRequestOf(context);
+                        return SwitchListTile(
+                          title: const Text('Reduce Motion'),
+                          subtitle: Text(
+                            systemReduces && !reduceMotion
+                                ? 'Already on from your device accessibility '
+                                    'settings: posters replace video and animations '
+                                    'are minimized'
+                                : 'Show still posters instead of video and minimize '
+                                    'animations',
+                          ),
+                          value: reduceMotion,
+                          onChanged: (value) async {
+                            HapticsService.feedback(FeedbackType.selection);
+                            await _storage.setReduceMotion(value);
+                          },
+                          secondary: Icon(Icons.motion_photos_off,
+                              color: colorScheme.primary, size: 24),
+                        );
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.gradient, color: colorScheme.primary),
+                      title: const Text('Background Style'),
+                      subtitle: Text(_appearanceBackgroundSubtitle()),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () async {
+                        HapticsService.feedback(FeedbackType.selection);
+                        await showBackgroundStyleSheet(
+                          context,
+                          initial: _bgPreset,
+                          onPickImage: _pickBackgroundImage,
+                        );
+                        final p = await _storage.getBackgroundGradientPreset();
+                        final vid = await _storage.getBoardVideoPreset();
+                        if (mounted) {
+                          setState(() {
+                            _bgPreset = p;
+                            _boardVideoPreset = vid;
+                          });
+                        }
+                      },
+                    ),
+                    ListTile(
+                      leading:
+                          Icon(Icons.wallpaper, color: colorScheme.primary),
+                      title: const Text('Inspirational Board'),
+                      subtitle: Text(
+                        _boardVideoPreset == BoardVideoPreset.none
+                            ? 'Choose an inspirational photo'
+                            : 'Photo shows beneath video until it loads, or clear video',
+                      ),
+                      trailing: (_customBgPath != null || _customBgWeb != null)
+                          ? IconButton(
+                              icon:
+                                  Icon(Icons.close, color: colorScheme.primary),
+                              onPressed: _clearBackground,
+                            )
+                          : null,
+                      onTap: _pickBackgroundImage,
+                    ),
+                    if (_customBgPath != null || _customBgWeb != null)
+                      ListTile(
+                        leading: Icon(Icons.center_focus_strong,
+                            color: colorScheme.primary),
+                        title: const Text('Reposition Background'),
+                        subtitle: const Text('Adjust how the image is framed'),
+                        trailing: const Icon(Icons.open_in_new, size: 20),
+                        onTap: _openRepositionDialog,
+                      ),
+                  ]),
+                  _group(context, [
+                    _sectionHeader(context, 'Voice'),
+                    SwitchListTile(
+                      title: const Text('Voice Enabled'),
+                      subtitle: const Text('Read affirmations aloud'),
+                      value: tts.voiceEnabled,
+                      onChanged: (value) {
+                        HapticsService.feedback(FeedbackType.selection);
+                        tts.setVoiceEnabled(value);
+                      },
+                      secondary: Icon(Icons.record_voice_over,
+                          color: colorScheme.primary, size: 24),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Auto-Read'),
+                      subtitle: const Text(
+                          'Speak each affirmation when swiped. Leave this off for a quieter session.'),
+                      value: tts.autoRead,
+                      onChanged: tts.voiceEnabled
+                          ? (value) {
+                              HapticsService.feedback(FeedbackType.selection);
+                              tts.setAutoRead(value);
+                            }
+                          : null,
+                      secondary: Icon(Icons.autorenew,
+                          color: colorScheme.primary, size: 24),
+                    ),
+                    Padding(
+                      padding: AppSpacing.horizontalLg,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: AppSpacing.sm),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Speech Rate',
+                                  style:
+                                      Theme.of(context).textTheme.bodyMedium),
+                              Text(tts.speechRate.toStringAsFixed(2),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant)),
+                            ],
+                          ),
+                          Text(
+                            '0.50 is the natural pace. The system voice is used until you pick one.',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                          ),
+                          Slider(
+                            value: tts.speechRate,
+                            min: 0.25,
+                            max: 1.0,
+                            divisions: 15,
+                            onChanged: tts.voiceEnabled
+                                ? (v) => tts.setSpeechRate(v)
+                                : null,
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Pitch',
+                                  style:
+                                      Theme.of(context).textTheme.bodyMedium),
+                              Text(tts.pitch.toStringAsFixed(2),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant)),
+                            ],
+                          ),
+                          Slider(
+                            value: tts.pitch,
+                            min: 0.5,
+                            max: 2.0,
+                            divisions: 15,
+                            onChanged: tts.voiceEnabled
+                                ? (v) => tts.setPitch(v)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (tts.availableVoices.isNotEmpty)
+                      ListTile(
+                        leading: Icon(Icons.mic, color: colorScheme.primary),
+                        title: const Text('Voice'),
+                        subtitle:
+                            Text(tts.selectedVoiceName ?? 'System default'),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: tts.voiceEnabled
+                            ? () => _showVoicePickerSheet(context, tts)
+                            : null,
+                      ),
+                    ListTile(
+                      leading: Icon(Icons.play_circle_outline,
+                          color: colorScheme.primary),
+                      title: const Text('Preview Voice'),
+                      subtitle: const Text('Hear the current voice settings'),
+                      onTap: tts.voiceEnabled
+                          ? () {
+                              HapticsService.feedback(FeedbackType.selection);
+                              tts.preview();
+                            }
+                          : null,
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.graphic_eq_rounded,
+                          color: colorScheme.primary),
+                      title: const Text('Sanctuary Sounds'),
+                      subtitle: Text(sanctuary.settingsSubtitle()),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        showSanctuarySoundsSheet(context);
+                      },
+                    ),
+                  ]),
+                  _group(context, [
+                    _sectionHeader(context, 'Reminders'),
+                    SwitchListTile(
+                      title: const Text('Daily Reminders'),
+                      subtitle: const Text('Get notified for daily sessions'),
+                      value: _notificationsEnabled,
+                      onChanged: _onNotificationsToggle,
+                      secondary:
+                          Icon(Icons.notifications, color: colorScheme.primary),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.schedule, color: colorScheme.primary),
+                      title: const Text('Reminder Time'),
+                      subtitle: Text(_reminderTime.format(context)),
+                      trailing: const Icon(Icons.edit, size: 20),
+                      onTap: _onReminderTimeTap,
+                    ),
+                  ]),
+                  _group(context, [
+                    _sectionHeader(context, 'Progress'),
+                    ListTile(
+                      leading: Icon(Icons.refresh, color: colorScheme.error),
+                      title: const Text('Reset Progress'),
+                      subtitle:
+                          const Text('Clear all XP, levels, and favorites'),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.warning);
+                        _showResetDialog(context);
+                      },
+                    ),
+                  ]),
+                  _group(context, [
+                    _sectionHeader(context, 'About'),
+                    ListTile(
+                      leading:
+                          Icon(Icons.spa_outlined, color: colorScheme.primary),
+                      title: const Text('Positive Phill'),
+                      subtitle: Text(
+                        '$_versionLabel\n'
+                        'Gentle affirmations for everyday calm.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                      ),
+                      isThreeLine: true,
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.apartment_outlined,
+                          color: colorScheme.primary),
+                      title: const Text('Possum Mattern Studios'),
+                      subtitle: const Text('Small studio, thoughtful apps'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.language, color: colorScheme.primary),
+                      title: const Text('Website'),
+                      subtitle: const Text('possummatternstudios.com'),
+                      trailing: const Icon(Icons.open_in_new, size: 20),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        _openExternalUrl('https://possummatternstudios.com');
+                      },
+                    ),
+                    ListTile(
+                      leading:
+                          Icon(Icons.mail_outline, color: colorScheme.primary),
+                      title: const Text('Contact'),
+                      subtitle: const Text(
+                          'Questions or feedback. We read every note.'),
+                      trailing: const Icon(Icons.open_in_new, size: 20),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        _contactSupport();
+                      },
+                    ),
+                    ListTile(
+                      leading:
+                          Icon(Icons.privacy_tip, color: colorScheme.primary),
+                      title: const Text('Privacy'),
+                      subtitle: const Text('How we handle your data'),
+                      trailing: const Icon(Icons.open_in_new, size: 20),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        _openExternalUrl(
+                            'https://positivephill.github.io/positive-phill/privacy.html');
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.grid_view_outlined,
+                          color: colorScheme.primary),
+                      title: const Text('YouImageFlip'),
+                      subtitle:
+                          const Text('A quiet companion game, kept off Home'),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        context.push('/webview');
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.movie_outlined,
+                          color: colorScheme.onSurfaceVariant),
+                      title: Text(
+                        'Background video credit',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      subtitle: Text(
+                        BoardVideoPreset.canopyLight.creditLabel ?? '',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      trailing: Icon(Icons.open_in_new,
+                          size: 18, color: colorScheme.onSurfaceVariant),
+                      onTap: () {
+                        HapticsService.feedback(FeedbackType.selection);
+                        final url = BoardVideoPreset.canopyLight.creditUrl;
+                        if (url != null) _openExternalUrl(url);
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: Text(
+                        'Positive Phill supports daily wellbeing and is not a substitute '
+                        'for professional care.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: AppSpacing.xl),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:positive_phill/quest_helper.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
+import 'package:positive_phill/widgets/board_room_background.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -80,28 +81,40 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       (p) => p.progress.favorites,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Saved Affirmations',
-            style: TextStyle(color: colorScheme.onSurface)),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : favorites.isEmpty
-                  ? _EmptyState(colorScheme: colorScheme, textTheme: textTheme)
-                  : _FavoritesList(
-                      resolved: _resolved,
-                      favorites: favorites,
-                    ),
-        ),
-      ),
+    return BoardRoomBackground(
+      builder: (context, busyBackdrop) {
+        final foreground = boardRoomForeground(context, busyBackdrop);
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            title:
+                Text('Saved Affirmations', style: TextStyle(color: foreground)),
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back, color: foreground),
+              onPressed: () => context.pop(),
+            ),
+          ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : favorites.isEmpty
+                      ? _EmptyState(
+                          colorScheme: colorScheme,
+                          textTheme: textTheme,
+                          foreground: foreground,
+                          busyBackdrop: busyBackdrop,
+                        )
+                      : _FavoritesList(
+                          resolved: _resolved,
+                          favorites: favorites,
+                        ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -110,8 +123,15 @@ class _EmptyState extends StatelessWidget {
   final ColorScheme colorScheme;
   final TextTheme textTheme;
 
-  const _EmptyState(
-      {required this.colorScheme, required this.textTheme});
+  final Color foreground;
+  final bool busyBackdrop;
+
+  const _EmptyState({
+    required this.colorScheme,
+    required this.textTheme,
+    required this.foreground,
+    required this.busyBackdrop,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +150,7 @@ class _EmptyState extends StatelessWidget {
             Text(
               'Saved cards will rest here.',
               style: textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurface,
+                color: foreground,
               ),
               textAlign: TextAlign.center,
             ),
@@ -138,7 +158,9 @@ class _EmptyState extends StatelessWidget {
             Text(
               'Tap the heart on any affirmation to save it.',
               style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: busyBackdrop
+                    ? Colors.white.withValues(alpha: 0.82)
+                    : colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),

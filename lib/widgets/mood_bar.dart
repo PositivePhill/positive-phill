@@ -116,7 +116,7 @@ class MoodBar extends StatelessWidget {
             final isSelected = selectedMood == mood;
             return ChoiceChip(
               label: Text(
-                '${mood.emoji} ${mood.label}',
+                mood.label,
                 style: textTheme.bodySmall?.copyWith(
                   color: isSelected
                       ? colorScheme.onSecondaryContainer

@@ -45,7 +45,15 @@ void main() {
         BoardVideoPreset.forestLight);
   });
 
-  test('fresh-install default is Forest Light', () {
-    expect(BoardVideoPreset.freshInstallDefault, BoardVideoPreset.forestLight);
+  test('fresh-install default is Ocean Calm', () {
+    expect(BoardVideoPreset.freshInstallDefault, BoardVideoPreset.oceanCalm);
+  });
+
+  test('Canopy Light carries a Pixabay credit page', () {
+    expect(
+      BoardVideoPreset.canopyLight.creditUrl,
+      'https://pixabay.com/videos/sunlight-sunbeam-tree-canopy-leaf-9491/',
+    );
+    expect(BoardVideoPreset.oceanCalm.creditUrl, isNull);
   });
 }

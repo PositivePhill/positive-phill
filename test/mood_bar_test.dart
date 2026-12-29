@@ -57,7 +57,7 @@ void main() {
                 reason: 'no RenderFlex or layout overflow');
 
             for (final mood in DailyMood.values) {
-              final label = '${mood.emoji} ${mood.label}';
+              final label = mood.label;
               final textFinder = find.text(label);
               expect(textFinder, findsOneWidget, reason: label);
 
@@ -94,7 +94,7 @@ void main() {
       selected: null,
       onSelected: (m) async => reported = m,
     ));
-    await tester.tap(find.text('${DailyMood.tired.emoji} ${DailyMood.tired.label}'));
+    await tester.tap(find.text(DailyMood.tired.label));
     await tester.pump();
     expect(reported, DailyMood.tired);
   });
@@ -108,7 +108,7 @@ void main() {
       selected: DailyMood.calm,
       onSelected: (_) async {},
     ));
-    final calm = '${DailyMood.calm.emoji} ${DailyMood.calm.label}';
+    final calm = DailyMood.calm.label;
     expect(
       tester.getSemantics(find.text(calm)),
       isSemantics(
