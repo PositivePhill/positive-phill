@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -6,8 +8,10 @@ import 'package:positive_phill/models/affirmation.dart';
 import 'package:positive_phill/models/daily_quests.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/quest_helper.dart';
+import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
 import 'package:positive_phill/services/ads_service.dart';
+import 'package:positive_phill/services/deck_auto_play.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/services/notifications_service.dart';
 import 'package:positive_phill/services/storage_service.dart';
@@ -36,18 +40,116 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
   bool _sessionStarted = false;
   bool _sessionCompleted = false;
   bool _showCelebration = false;
+  bool _autoPlayActive = false;
+  bool _autoPlayPaused = false;
+  int _autoPlayGen = 0;
+  TtsProvider? _tts;
 
   @override
   void initState() {
     super.initState();
     _adsService.initialize();
     _adsService.loadInterstitialAd();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tts = context.read<TtsProvider>();
+      _tts!.addListener(_onTtsChanged);
+    });
   }
 
   @override
   void dispose() {
+    _tts?.removeListener(_onTtsChanged);
+    _stopAutoPlay(stopSpeech: true);
     _adsService.dispose();
     super.dispose();
+  }
+
+  void _onTtsChanged() {
+    if (!mounted) return;
+    final tts = _tts;
+    if (tts == null) return;
+    if (!tts.autoPlay) {
+      _autoPlayPaused = false;
+      if (_autoPlayActive) _stopAutoPlay();
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!_autoPlayPaused) _maybeStartAutoPlay();
+  }
+
+  void _maybeStartAutoPlay() {
+    if (!mounted || _autoPlayActive || _autoPlayPaused) return;
+    if (!_sessionStarted || _sessionCompleted || _awaitingBreath) return;
+    if (_sessionPack.isEmpty) return;
+    _tts ??= context.read<TtsProvider>();
+    final tts = _tts!;
+    if (!tts.autoPlay) return;
+    _autoPlayActive = true;
+    final gen = ++_autoPlayGen;
+    unawaited(_runAutoPlay(gen));
+    setState(() {});
+  }
+
+  void _pauseAutoPlay({bool stopSpeech = true}) {
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay && !_autoPlayActive) return;
+    _autoPlayPaused = true;
+    _autoPlayActive = false;
+    _autoPlayGen++;
+    if (stopSpeech) unawaited(tts.stop());
+    if (mounted) setState(() {});
+  }
+
+  void _resumeAutoPlay() {
+    _autoPlayPaused = false;
+    _maybeStartAutoPlay();
+  }
+
+  void _stopAutoPlay({bool stopSpeech = false}) {
+    _autoPlayActive = false;
+    _autoPlayGen++;
+    if (stopSpeech) {
+      final tts = _tts;
+      if (tts != null) unawaited(tts.stop());
+    }
+  }
+
+  Future<void> _runAutoPlay(int gen) async {
+    while (mounted && gen == _autoPlayGen && _autoPlayActive) {
+      if (!_sessionStarted || _sessionCompleted || _sessionPack.isEmpty) {
+        break;
+      }
+      final tts = _tts;
+      if (tts == null || !tts.autoPlay) break;
+      if (_currentIndex < 0 || _currentIndex >= _sessionPack.length) break;
+      final text = _sessionPack[_currentIndex].text;
+      if (_currentIndex + 1 < _sessionPack.length) {
+        unawaited(tts.prefetch(_sessionPack[_currentIndex + 1].text));
+      } else if (tts.loopDeck) {
+        unawaited(tts.prefetch(_sessionPack.first.text));
+      }
+      if (tts.voiceEnabled) {
+        await tts.speakAndWait(text);
+      } else {
+        await Future<void>.delayed(DeckAutoPlay.silentDwell(text));
+      }
+      if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+      await Future<void>.delayed(DeckAutoPlay.pauseAfterSpeech);
+      if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+      final next = DeckAutoPlay.nextIndex(
+        current: _currentIndex,
+        length: _sessionPack.length,
+        loop: tts.loopDeck,
+      );
+      if (next == null) {
+        _autoPlayActive = false;
+        _autoPlayPaused = true;
+        if (mounted) setState(() {});
+        return;
+      }
+      setState(() => _currentIndex = next);
+    }
   }
 
   Future<void> _startSessionWithCategories(
@@ -65,6 +167,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
 
   void _onNext() {
     HapticsService.feedback(FeedbackType.selection);
+    _pauseAutoPlay();
 
     if (_currentIndex < _sessionPack.length - 1) {
       setState(() => _currentIndex++);
@@ -79,6 +182,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
     // Quest: complete today's session (centralised helper)
     if (mounted) await completeQuest(context, QuestType.completeSession);
 
+    _stopAutoPlay(stopSpeech: true);
     setState(() {
       _sessionCompleted = true;
       _showCelebration = false;
@@ -104,7 +208,10 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
               title: Text('Daily Session', style: TextStyle(color: foreground)),
               leading: IconButton(
                 icon: Icon(Icons.close, color: foreground),
-                onPressed: () => context.pop(),
+                onPressed: () {
+                  _stopAutoPlay(stopSpeech: true);
+                  context.pop();
+                },
               ),
             ),
             body: SafeArea(
@@ -117,6 +224,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
                           _awaitingBreath = false;
                           _sessionStarted = true;
                         });
+                        _maybeStartAutoPlay();
                       },
                     )
                   : !_sessionStarted
@@ -125,16 +233,56 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
                           busyBackdrop: busyBackdrop,
                         )
                       : _sessionCompleted
-                          ? CompletionScreen(
-                              onDone: () => context.pop(),
-                              busyBackdrop: busyBackdrop,
+                          ? LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          appContentLane(constraints.maxWidth),
+                                    ),
+                                    child: CompletionScreen(
+                                      onDone: () => context.pop(),
+                                      busyBackdrop: busyBackdrop,
+                                    ),
+                                  ),
+                                );
+                              },
                             )
-                          : SessionContent(
-                              affirmation: _sessionPack[_currentIndex],
-                              currentIndex: _currentIndex,
-                              totalCount: _sessionPack.length,
-                              onNext: _onNext,
-                              busyBackdrop: busyBackdrop,
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          appContentLane(constraints.maxWidth),
+                                    ),
+                                    child: SessionContent(
+                                      affirmation: _sessionPack[_currentIndex],
+                                      currentIndex: _currentIndex,
+                                      totalCount: _sessionPack.length,
+                                      onNext: _onNext,
+                                      busyBackdrop: busyBackdrop,
+                                      autoPlayEnabled:
+                                          context.select<TtsProvider, bool>(
+                                              (t) => t.autoPlay),
+                                      autoPlayActive: _autoPlayActive,
+                                      onToggleAutoPlay: () {
+                                        if (_autoPlayActive) {
+                                          _pauseAutoPlay();
+                                        } else {
+                                          _resumeAutoPlay();
+                                        }
+                                      },
+                                      onUserInteract: () {
+                                        if (_autoPlayActive) {
+                                          _pauseAutoPlay();
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
             ),
           );
@@ -343,6 +491,10 @@ class SessionContent extends StatelessWidget {
   final int totalCount;
   final VoidCallback onNext;
   final bool busyBackdrop;
+  final bool autoPlayEnabled;
+  final bool autoPlayActive;
+  final VoidCallback onToggleAutoPlay;
+  final VoidCallback onUserInteract;
 
   const SessionContent({
     super.key,
@@ -351,12 +503,19 @@ class SessionContent extends StatelessWidget {
     required this.totalCount,
     required this.onNext,
     this.busyBackdrop = false,
+    this.autoPlayEnabled = false,
+    this.autoPlayActive = false,
+    required this.onToggleAutoPlay,
+    required this.onUserInteract,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final muted = busyBackdrop
+        ? Colors.white.withValues(alpha: 0.86)
+        : colorScheme.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -370,20 +529,41 @@ class SessionContent extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(
             'Card ${currentIndex + 1} of $totalCount',
-            style: textTheme.bodyMedium?.copyWith(
-              color: busyBackdrop
-                  ? Colors.white.withValues(alpha: 0.86)
-                  : colorScheme.onSurfaceVariant,
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: muted),
           ),
           const Spacer(),
-          AffirmationCard(
-            affirmation: affirmation,
-            showActions: true,
-            shareSubtitle: affirmation.categories.isNotEmpty
-                ? affirmation.categories.first.displayName
-                : null,
+          Listener(
+            onPointerDown: (_) => onUserInteract(),
+            child: AnimatedSwitcher(
+              duration: ReduceMotion.of(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 280),
+              child: AffirmationCard(
+                key: ValueKey(affirmation.id),
+                affirmation: affirmation,
+                showActions: true,
+                shareSubtitle: affirmation.categories.isNotEmpty
+                    ? affirmation.categories.first.displayName
+                    : null,
+              ),
+            ),
           ),
+          if (autoPlayEnabled) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton.icon(
+              onPressed: onToggleAutoPlay,
+              icon: Icon(
+                autoPlayActive ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                color: busyBackdrop ? Colors.white : colorScheme.primary,
+              ),
+              label: Text(
+                autoPlayActive ? 'Pause Auto-Play' : 'Resume Auto-Play',
+                style: TextStyle(
+                  color: busyBackdrop ? Colors.white : colorScheme.primary,
+                ),
+              ),
+            ),
+          ],
           const Spacer(),
           SizedBox(
             width: double.infinity,

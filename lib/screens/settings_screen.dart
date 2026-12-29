@@ -857,6 +857,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       secondary: Icon(Icons.autorenew,
                           color: colorScheme.primary, size: 24),
                     ),
+                    SwitchListTile(
+                      title: const Text('Auto-Play'),
+                      subtitle: const Text(
+                          'Read and slide through Today\'s Affirmations and Daily Session hands-free.'),
+                      value: tts.autoPlay,
+                      onChanged: (value) {
+                        HapticsService.feedback(FeedbackType.selection);
+                        tts.setAutoPlay(value);
+                      },
+                      secondary: Icon(Icons.play_circle_outline,
+                          color: colorScheme.primary, size: 24),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Loop'),
+                      subtitle: const Text(
+                          'Start again after the last card while Auto-Play is on.'),
+                      value: tts.loopDeck,
+                      onChanged: tts.autoPlay
+                          ? (value) {
+                              HapticsService.feedback(FeedbackType.selection);
+                              tts.setLoopDeck(value);
+                            }
+                          : null,
+                      secondary: Icon(Icons.repeat,
+                          color: colorScheme.primary, size: 24),
+                    ),
                     Padding(
                       padding: AppSpacing.horizontalLg,
                       child: Column(

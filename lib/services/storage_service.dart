@@ -20,6 +20,8 @@ class StorageService {
   static const String _ttsSpeechRateKey = 'tts_speech_rate';
   static const String _ttsPitchKey = 'tts_pitch';
   static const String _ttsAutoReadKey = 'tts_auto_read';
+  static const String _ttsAutoPlayKey = 'tts_auto_play';
+  static const String _ttsLoopKey = 'tts_loop';
   static const String _ttsVoiceNameKey = 'tts_voice_name';
   static const String _zenModeEnabledKey = 'zen_mode_enabled';
   static const String _dailyMoodValueKey = 'daily_mood_value';
@@ -99,6 +101,8 @@ class StorageService {
     _ttsSpeechRateKey,
     _ttsPitchKey,
     _ttsAutoReadKey,
+    _ttsAutoPlayKey,
+    _ttsLoopKey,
     _ttsVoiceNameKey,
     _zenModeEnabledKey,
     _dailyMoodValueKey,
@@ -574,6 +578,44 @@ class StorageService {
       await prefs.setBool(_ttsAutoReadKey, value);
     } catch (e) {
       debugPrint('Failed to save tts auto read: $e');
+    }
+  }
+
+  Future<bool> getTtsAutoPlay() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_ttsAutoPlayKey) ?? false;
+    } catch (e) {
+      debugPrint('Failed to load tts auto play: $e');
+      return false;
+    }
+  }
+
+  Future<void> setTtsAutoPlay(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_ttsAutoPlayKey, value);
+    } catch (e) {
+      debugPrint('Failed to save tts auto play: $e');
+    }
+  }
+
+  Future<bool> getTtsLoop() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_ttsLoopKey) ?? false;
+    } catch (e) {
+      debugPrint('Failed to load tts loop: $e');
+      return false;
+    }
+  }
+
+  Future<void> setTtsLoop(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_ttsLoopKey, value);
+    } catch (e) {
+      debugPrint('Failed to save tts loop: $e');
     }
   }
 
