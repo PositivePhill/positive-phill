@@ -9,10 +9,12 @@ import 'package:positive_phill/widgets/home_panel.dart';
 /// Home entry to the black Stay screen.
 class StayEntryCard extends StatelessWidget {
   final List<Shadow>? textShadows;
+  final String? line;
 
   const StayEntryCard({
     super.key,
     this.textShadows,
+    this.line,
   });
 
   @override
@@ -32,7 +34,11 @@ class StayEntryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () {
               HapticsService.feedback(FeedbackType.selection);
-              context.push(AppRoutes.stay);
+              final chosen = line?.trim();
+              context.push(
+                AppRoutes.stay,
+                extra: (chosen == null || chosen.isEmpty) ? null : chosen,
+              );
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -52,7 +58,7 @@ class StayEntryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Stay with today's line",
+                          'Stay with a line',
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w500,
                             color: colorScheme.onSurface,
@@ -61,7 +67,7 @@ class StayEntryCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Black screen and calm music',
+                          'Black screen, calm music, your pick',
                           style: textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

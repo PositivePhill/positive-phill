@@ -32,9 +32,14 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.stay,
         name: 'stay',
-        pageBuilder: (context, state) => MaterialPage(
-          child: const StayScreen(),
-        ),
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          final line =
+              extra is String ? extra : state.uri.queryParameters['line'];
+          return MaterialPage(
+            child: StayScreen(initialLine: line),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.session,

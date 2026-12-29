@@ -645,7 +645,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: colorScheme.primary),
                       title: const Text('Stay'),
                       subtitle: const Text(
-                          'Keep today\'s line on a black screen, with calm music if you want it'),
+                          'Keep a chosen line on a black screen, with calm music if you want it'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push(AppRoutes.stay),
                     ),

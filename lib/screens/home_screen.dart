@@ -102,6 +102,13 @@ class _HomeScreenState extends State<HomeScreen> {
   AffirmationCategory? _selectedCategory;
   int _currentPage = 0;
   final ValueNotifier<int> _pageIndex = ValueNotifier<int>(0);
+
+  String? get _stayLine {
+    if (_currentPack.isEmpty) return null;
+    final index = _currentPage.clamp(0, _currentPack.length - 1);
+    return _currentPack[index].text;
+  }
+
   bool _zenMode = false;
   bool _readyForAutoRead = false;
   bool _snapListenerAttached = false;
@@ -980,6 +987,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           const SizedBox(height: AppSpacing.sm),
                                           StayEntryCard(
                                             textShadows: readabilityShadows,
+                                            line: _stayLine,
                                           ),
                                           const SizedBox(height: AppSpacing.sm),
                                           MusicEntryCard(

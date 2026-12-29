@@ -32,6 +32,8 @@ class StorageService {
   static const String _reduceMotionKey = 'reduce_motion';
   static const String _panelOpacityKey = 'panel_opacity';
   static const String _hiddenHomePanelsKey = 'hidden_home_panels';
+  static const String _stayLineKey = 'stay_line';
+  static const String _stayLineDateKey = 'stay_line_date';
 
   /// Default see-through fill. 1.0 is solid.
   static const double defaultPanelOpacity = 0.46;
@@ -895,6 +897,29 @@ class StorageService {
       await prefs.setBool('kokoro_enabled', value);
     } catch (e) {
       debugPrint('Failed to save kokoro_enabled: $e');
+    }
+  }
+
+  Future<String?> getStayLineForToday(String todayKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_stayLineDateKey) != todayKey) return null;
+      final line = prefs.getString(_stayLineKey)?.trim();
+      if (line == null || line.isEmpty) return null;
+      return line;
+    } catch (e) {
+      debugPrint('Failed to load stay line: $e');
+      return null;
+    }
+  }
+
+  Future<void> setStayLineForToday(String todayKey, String line) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_stayLineDateKey, todayKey);
+      await prefs.setString(_stayLineKey, line);
+    } catch (e) {
+      debugPrint('Failed to save stay line: $e');
     }
   }
 
