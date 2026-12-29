@@ -334,6 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     setState(() => _readyForAutoRead = true);
     _scheduleDeckSnap();
+    _prefetchVisibleVoice();
     _speakCurrentIfAutoRead();
   }
 
@@ -343,6 +344,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final tts = context.read<TtsProvider>();
     if (!tts.autoRead || !tts.voiceEnabled) return;
     unawaited(tts.speak(_currentPack[_currentPage].text));
+  }
+
+  void _prefetchVisibleVoice() {
+    if (_currentPack.isEmpty) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.voiceEnabled) return;
+    final start = _currentPage.clamp(0, _currentPack.length - 1);
+    unawaited(tts.prefetch(_currentPack[start].text));
+    if (start + 1 < _currentPack.length) {
+      unawaited(tts.prefetch(_currentPack[start + 1].text));
+    }
   }
 
   Future<void> _onCategoryChanged(AffirmationCategory? category) async {
@@ -366,6 +378,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() => _readyForAutoRead = true);
       _scheduleDeckSnap();
+      _prefetchVisibleVoice();
       _speakCurrentIfAutoRead();
     });
   }
@@ -375,6 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // while the deck is still moving.
     _currentPage = index;
     _pageIndex.value = index;
+    _prefetchVisibleVoice();
 
     // Always cancel any pending auto-read; fast swipes coalesce to last page.
     _autoReadDebounce?.cancel();
@@ -454,6 +468,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
     });
+    _prefetchVisibleVoice();
   }
 
   void _showSnackBar(String message) {

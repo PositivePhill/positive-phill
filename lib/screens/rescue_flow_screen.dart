@@ -107,7 +107,9 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
       });
       // Arm after layout so [PageView] does not emit a phantom first-page callback.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _readyForAutoRead = true);
+        if (!mounted) return;
+        setState(() => _readyForAutoRead = true);
+        _prefetchVisibleVoice();
       });
     } catch (e) {
       if (!mounted) return;
@@ -245,8 +247,20 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
     ));
   }
 
+  void _prefetchVisibleVoice() {
+    if (_pack.isEmpty) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.voiceEnabled) return;
+    final start = _currentPage.clamp(0, _pack.length - 1);
+    unawaited(tts.prefetch(_pack[start].text));
+    if (start + 1 < _pack.length) {
+      unawaited(tts.prefetch(_pack[start + 1].text));
+    }
+  }
+
   void _onPageChanged(int index) {
     setState(() => _currentPage = index);
+    _prefetchVisibleVoice();
     _debouncedSpeakForPage(index);
   }
 

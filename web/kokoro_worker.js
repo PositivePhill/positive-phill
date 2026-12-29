@@ -29,6 +29,9 @@ self.fetch = function (input, init) {
 
 let tts = null;
 let loading = null;
+let draining = false;
+const highJobs = [];
+const lowJobs = [];
 
 async function loadModel() {
   if (tts) return;
@@ -54,7 +57,7 @@ async function loadModel() {
   }
 }
 
-self.onmessage = async function (event) {
+async function handleMessage(event) {
   const data = event.data || {};
   const id = data.id;
   try {
@@ -81,4 +84,24 @@ self.onmessage = async function (event) {
       error: String(err && err.message ? err.message : err),
     });
   }
+}
+
+async function drainJobs() {
+  if (draining) return;
+  draining = true;
+  try {
+    while (highJobs.length || lowJobs.length) {
+      const event = highJobs.length ? highJobs.shift() : lowJobs.shift();
+      await handleMessage(event);
+    }
+  } finally {
+    draining = false;
+  }
+}
+
+self.onmessage = function (event) {
+  const data = event.data || {};
+  if (data.priority === "low") lowJobs.push(event);
+  else highJobs.push(event);
+  drainJobs();
 };
