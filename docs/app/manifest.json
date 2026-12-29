@@ -14,6 +14,12 @@
             "short_name": "Glance",
             "description": "Open today's affirmation",
             "url": "./#/glance"
+        },
+        {
+            "name": "Stay",
+            "short_name": "Stay",
+            "description": "Keep today's line on a black screen",
+            "url": "./#/stay"
         }
     ],
     "icons": [
