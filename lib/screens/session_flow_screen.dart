@@ -60,7 +60,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
   @override
   void dispose() {
     _tts?.removeListener(_onTtsChanged);
-    _stopAutoPlay(stopSpeech: true);
+    _stopAutoPlay();
     _adsService.dispose();
     super.dispose();
   }

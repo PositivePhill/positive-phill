@@ -40,6 +40,7 @@ class TtsProvider with ChangeNotifier {
   /// utterance are ignored when a newer one has already been armed.
   int _playingCommittedEpoch = 0;
   Timer? _speakWatchdog;
+  bool _disposed = false;
 
   bool get voiceEnabled => _voiceEnabled;
   double get speechRate => _speechRate;
@@ -93,7 +94,7 @@ class TtsProvider with ChangeNotifier {
     _speakWatchdog = null;
     _isSpeaking = false;
     _currentText = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   void _armSpeakWatchdog(String text) {
@@ -248,6 +249,7 @@ class TtsProvider with ChangeNotifier {
   }
 
   Future<void> stop() async {
+    if (_disposed) return;
     // Invalidate any in-flight speak() so its post-delay continuation aborts.
     _speakSeq++;
     _playbackEpoch++;
@@ -360,7 +362,14 @@ class TtsProvider with ChangeNotifier {
   }
 
   @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
     _speakWatchdog?.cancel();
     if (!kIsWeb) {
       _tts.stop();

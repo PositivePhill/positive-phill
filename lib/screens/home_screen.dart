@@ -238,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _tts?.removeListener(_onTtsChanged);
-    _stopAutoPlay(stopSpeech: true);
+    _stopAutoPlay();
     _levelUpNotifier?.removeListener(_onLevelUp);
     _autoReadDebounce?.cancel();
     if (_snapListenerAttached && _pageController.hasClients) {
