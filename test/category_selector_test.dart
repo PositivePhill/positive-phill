@@ -5,7 +5,7 @@ import 'package:positive_phill/screens/home_screen.dart';
 
 import 'helpers/test_harness.dart';
 
-String _label(AffirmationCategory c) => '${c.emoji} ${c.displayName}';
+String _label(AffirmationCategory c) => c.displayName;
 
 /// Mimics Home: a tall vertical page with the selector partway down.
 class _Page extends StatefulWidget {

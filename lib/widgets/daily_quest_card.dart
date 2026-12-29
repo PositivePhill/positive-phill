@@ -30,8 +30,6 @@ class DailyQuestCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text('📋', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Daily Quests',
@@ -80,28 +78,17 @@ class DailyQuestCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 4,
                       children: [
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: type.emoji,
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              const WidgetSpan(child: SizedBox(width: 6)),
-                              TextSpan(
-                                text: type.label,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: done
-                                      ? colorScheme.onSurfaceVariant
-                                      : colorScheme.onSurface,
-                                  decoration:
-                                      done ? TextDecoration.lineThrough : null,
-                                  decorationColor: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                        Text(
+                          type.label,
                           softWrap: true,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: done
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.onSurface,
+                            decoration:
+                                done ? TextDecoration.lineThrough : null,
+                            decorationColor: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         Text(
                           '+5 XP',
@@ -132,8 +119,6 @@ class DailyQuestCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('🎉', style: TextStyle(fontSize: 16)),
-                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       'All quests done! +15 XP bonus earned',

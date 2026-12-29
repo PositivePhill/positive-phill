@@ -286,7 +286,7 @@ void main() {
       scale: scale,
       child: const DailyFortuneCard(),
     )),
-    () => expect(find.text("TODAY'S ENERGY"), findsOneWidget),
+    () => expect(find.text("Today's energy"), findsOneWidget),
   );
 
   for (final fortune in _longestFortunes) {
@@ -297,7 +297,7 @@ void main() {
         child: DailyFortuneCard(fortune: fortune),
       )),
       () {
-        expect(find.text("TODAY'S ENERGY"), findsOneWidget);
+        expect(find.text("Today's energy"), findsOneWidget);
         expect(find.text(fortune.energy), findsOneWidget);
         expect(find.text(fortune.message), findsOneWidget);
         expect(

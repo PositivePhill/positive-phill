@@ -19,12 +19,10 @@ class SosEntryCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // The card surface is opaque; dark shadows only help light text.
     final headingShadows =
-        colorScheme.onPrimaryContainer.computeLuminance() > 0.5
-            ? textShadows
-            : null;
+        colorScheme.onSurface.computeLuminance() > 0.5 ? textShadows : null;
 
     return Material(
-      color: colorScheme.primaryContainer.withValues(alpha: 0.82),
+      color: colorScheme.surface.withValues(alpha: 0.72),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -40,9 +38,9 @@ class SosEntryCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                Icons.favorite_outline,
-                color: colorScheme.onPrimaryContainer,
-                size: 28,
+                Icons.spa_outlined,
+                color: colorScheme.onSurface,
+                size: 22,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -50,20 +48,18 @@ class SosEntryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Need a boost?',
+                      'Need a quieter minute?',
                       style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface,
                         shadows: headingShadows,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Choose a reset moment',
+                      'Open a short reset',
                       style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onPrimaryContainer.withValues(
-                          alpha: 0.9,
-                        ),
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -71,7 +67,7 @@ class SosEntryCard extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_right,
-                color: colorScheme.onPrimaryContainer,
+                color: colorScheme.onSurfaceVariant,
               ),
             ],
           ),

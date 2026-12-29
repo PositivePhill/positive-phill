@@ -67,6 +67,8 @@ void main() {
                   of: find.byType(BottomSheet),
                   matching: find.byType(Scrollable))
               .first);
+      await tester.ensureVisible(target);
+      await tester.pump();
       await tester.tap(target);
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)));

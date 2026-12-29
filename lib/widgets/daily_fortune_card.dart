@@ -15,46 +15,18 @@ class DailyFortuneCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Brightness-aware premium gradient using existing theme tokens.
-    // Light: warm sunrise (peach → soft peach).
-    // Dark:  cosmic violet → warm peach accent.
-    final gradientColors = isDark
-        ? [
-            colorScheme.primaryContainer,
-            colorScheme.tertiary.withValues(alpha: 0.85),
-          ]
-        : [
-            colorScheme.tertiary,
-            colorScheme.tertiaryContainer,
-          ];
-
-    // High-contrast text color paired with the dominant background.
-    final onCard =
-        isDark ? colorScheme.onPrimaryContainer : colorScheme.onTertiary;
+    final onCard = colorScheme.onSurface;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md, vertical: AppSpacing.md),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: colorScheme.surface.withValues(alpha: isDark ? 0.78 : 0.82),
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
-          color: (isDark ? colorScheme.primary : colorScheme.tertiary)
-              .withValues(alpha: 0.35),
-          width: 1.25,
+          color: colorScheme.outline.withValues(alpha: 0.18),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.12),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -63,11 +35,9 @@ class DailyFortuneCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('✨', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  "TODAY'S ENERGY",
+                  "Today's energy",
                   style: textTheme.labelSmall?.copyWith(
                     color: onCard.withValues(alpha: 0.75),
                     letterSpacing: 1.4,
@@ -84,7 +54,7 @@ class DailyFortuneCard extends StatelessWidget {
             fortune.energy,
             style: textTheme.headlineSmall?.copyWith(
               color: onCard,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               letterSpacing: -0.2,
             ),
             textAlign: TextAlign.center,

@@ -85,14 +85,14 @@ void main() {
         (tester) async {
       await _pump(tester, Brightness.light,
           const SosEntryCard(textShadows: _blackBacklight));
-      expect(_styleOf(tester, 'Need a boost?').shadows, isNull);
+      expect(_styleOf(tester, 'Need a quieter minute?').shadows, isNull);
     });
 
     testWidgets('dark theme: light heading keeps the backlight',
         (tester) async {
       await _pump(tester, Brightness.dark,
           const SosEntryCard(textShadows: _blackBacklight));
-      expect(_styleOf(tester, 'Need a boost?').shadows, _blackBacklight);
+      expect(_styleOf(tester, 'Need a quieter minute?').shadows, _blackBacklight);
     });
   });
 

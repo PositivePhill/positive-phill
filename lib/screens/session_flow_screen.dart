@@ -26,7 +26,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
   final AffirmationsService _affirmationsService = AffirmationsService();
   final AdsService _adsService = AdsService();
   /* unused catergory we might use later or delete if not needed */
- /* List<AffirmationCategory> _selectedCategories = []; */
+  /* List<AffirmationCategory> _selectedCategories = []; */
   List<Affirmation> _sessionPack = [];
   int _currentIndex = 0;
   bool _awaitingBreath = false;
@@ -47,8 +47,10 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
     super.dispose();
   }
 
-  Future<void> _startSessionWithCategories(List<AffirmationCategory> categories) async {
-    final pack = await _affirmationsService.getSessionPackForCategories(categories);
+  Future<void> _startSessionWithCategories(
+      List<AffirmationCategory> categories) async {
+    final pack =
+        await _affirmationsService.getSessionPackForCategories(categories);
     if (!mounted) return;
     setState(() {
       _sessionPack = pack;
@@ -60,7 +62,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
 
   void _onNext() {
     HapticsService.feedback(FeedbackType.selection);
-    
+
     if (_currentIndex < _sessionPack.length - 1) {
       setState(() => _currentIndex++);
     } else {
@@ -76,7 +78,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
 
     setState(() {
       _sessionCompleted = true;
-      _showCelebration = true;
+      _showCelebration = false;
     });
 
     if (_adsService.isInterstitialAdReady) {
@@ -200,8 +202,7 @@ class _CategorySelectionState extends State<CategorySelection> {
               const SizedBox(height: AppSpacing.xl),
               Expanded(
                 child: GridView.builder(
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 280,
                     mainAxisExtent: 110,
                     mainAxisSpacing: AppSpacing.md,
@@ -228,13 +229,23 @@ class _CategorySelectionState extends State<CategorySelection> {
                       : () async {
                           await widget.onConfirm(_selected.toList());
                         },
-                  icon: Icon(Icons.play_arrow, color: colorScheme.onPrimary),
-                  label: Text('Start Session',
-                      style: TextStyle(color: colorScheme.onPrimary)),
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Start Session'),
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md),
-                    backgroundColor: colorScheme.primary,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    backgroundColor: widget.busyBackdrop
+                        ? Colors.white
+                        : colorScheme.primary,
+                    foregroundColor: widget.busyBackdrop
+                        ? const Color(0xFF1A1730)
+                        : colorScheme.onPrimary,
+                    disabledBackgroundColor: widget.busyBackdrop
+                        ? Colors.white.withValues(alpha: 0.42)
+                        : colorScheme.onSurface.withValues(alpha: 0.12),
+                    disabledForegroundColor: widget.busyBackdrop
+                        ? const Color(0xFF1A1730).withValues(alpha: 0.72)
+                        : colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -261,17 +272,14 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-   final textTheme = Theme.of(context).textTheme;
+    final textTheme = Theme.of(context).textTheme;
 
     final borderColor = isSelected
         ? colorScheme.primary
         : colorScheme.outline.withValues(alpha: 0.18);
-    final bg = isSelected
-        ? colorScheme.primaryContainer
-        : colorScheme.surface;
-    final textColor = isSelected
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurface;
+    final bg = isSelected ? colorScheme.primaryContainer : colorScheme.surface;
+    final textColor =
+        isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface;
 
     return InkWell(
       onTap: onTap,
@@ -300,8 +308,6 @@ class CategoryCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(category.emoji, style: const TextStyle(fontSize: 28)),
-                  const SizedBox(width: AppSpacing.sm),
                   Flexible(
                     child: Text(
                       category.displayName,
@@ -347,7 +353,7 @@ class SessionContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-   final textTheme = Theme.of(context).textTheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -412,8 +418,12 @@ class CompletionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-   final textTheme = Theme.of(context).textTheme;
+    final textTheme = Theme.of(context).textTheme;
     final userProvider = context.watch<UserProvider>();
+    final foreground = boardRoomForeground(context, busyBackdrop);
+    final muted = busyBackdrop
+        ? Colors.white.withValues(alpha: 0.82)
+        : colorScheme.onSurfaceVariant;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -421,65 +431,42 @@ class CompletionScreen extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            '🎉',
-            style: const TextStyle(fontSize: 80),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
             'Session complete',
-            style: textTheme.headlineLarge?.copyWith(
-              color: colorScheme.primary,
-              fontWeight: FontWeight.bold,
+            style: textTheme.headlineMedium?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
             'You showed up for yourself today.',
-            style: textTheme.titleMedium?.copyWith(
-              color: busyBackdrop
-                  ? Colors.white.withValues(alpha: 0.86)
-                  : colorScheme.onSurfaceVariant,
-            ),
+            style: textTheme.titleMedium?.copyWith(color: muted),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xl),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: colorScheme.secondaryContainer,
+              color: colorScheme.surface.withValues(alpha: 0.78),
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('⭐', style: const TextStyle(fontSize: 32)),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      '+20 XP',
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                Text(
+                  '+20 XP',
+                  style: textTheme.titleLarge?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('🔥', style: const TextStyle(fontSize: 32)),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      '${userProvider.progress.streak} Day Streak',
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '${userProvider.progress.streak} day streak',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -493,7 +480,8 @@ class CompletionScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 backgroundColor: colorScheme.primary,
               ),
-              child: Text('Done', style: TextStyle(fontSize: 18, color: colorScheme.onPrimary)),
+              child: Text('Done',
+                  style: TextStyle(fontSize: 18, color: colorScheme.onPrimary)),
             ),
           ),
         ],
