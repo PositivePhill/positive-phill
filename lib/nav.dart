@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:positive_phill/models/rescue_intent.dart';
 import 'package:positive_phill/screens/favorites_screen.dart';
+import 'package:positive_phill/screens/glance_screen.dart';
 import 'package:positive_phill/screens/home_screen.dart';
 import 'package:positive_phill/screens/rescue_flow_screen.dart';
 import 'package:positive_phill/screens/rescue_screen.dart';
@@ -18,6 +19,13 @@ class AppRouter {
         name: 'home',
         pageBuilder: (context, state) => NoTransitionPage(
           child: const HomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.glance,
+        name: 'glance',
+        pageBuilder: (context, state) => MaterialPage(
+          child: const GlanceScreen(),
         ),
       ),
       GoRoute(
@@ -72,6 +80,7 @@ class AppRouter {
 
 class AppRoutes {
   static const String home = '/';
+  static const String glance = '/glance';
   static const String session = '/session';
   static const String settings = '/settings';
   static const String webview = '/webview';

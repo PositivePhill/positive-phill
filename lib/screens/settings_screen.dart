@@ -12,6 +12,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:positive_phill/nav.dart';
 import 'package:positive_phill/models/background_gradient_preset.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
 import 'package:positive_phill/platform/background_image.dart';
@@ -629,6 +630,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ],
                         );
                       },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.wb_sunny_outlined,
+                          color: colorScheme.primary),
+                      title: const Text("Today's glance"),
+                      subtitle: const Text(
+                          'See today\'s line on its own, ready for a home-screen widget'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(AppRoutes.glance),
                     ),
                     ListTile(
                       leading: Icon(Icons.title, color: colorScheme.primary),
