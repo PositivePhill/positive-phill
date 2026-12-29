@@ -24,6 +24,22 @@ class SanctuaryAudioService {
     }
   }
 
+  Future<void> playUrl(String url, double volume) async {}
+
+  Future<void> playFile(String filePath, double volume) async {
+    final v = volume.clamp(0.0, 1.0);
+    try {
+      _player ??= AudioPlayer();
+      final p = _player!;
+      await p.stop();
+      await p.setReleaseMode(ReleaseMode.loop);
+      await p.setVolume(v);
+      await p.play(DeviceFileSource(filePath));
+    } catch (e, st) {
+      debugPrint('SanctuaryAudioService.playFile failed: $e\n$st');
+    }
+  }
+
   Future<void> setVolume(double volume) async {
     final v = volume.clamp(0.0, 1.0);
     try {

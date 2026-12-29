@@ -6,6 +6,7 @@ import 'package:positive_phill/models/board_video_preset.dart';
 import 'package:positive_phill/platform/background_image.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/widgets/board_video_background.dart';
+import 'package:positive_phill/widgets/custom_loop_video.dart';
 import 'package:positive_phill/widgets/board_video_poster.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
@@ -33,6 +34,8 @@ class _BoardRoomBackgroundState extends State<BoardRoomBackground> {
           animation: Listenable.merge([
             StorageService.customBackgroundPath,
             StorageService.customBackgroundWeb,
+            StorageService.customVideoPath,
+            StorageService.customVideoWebUrl,
             StorageService.customBackgroundAlignment,
             StorageService.backgroundGradientPreset,
           ]),
@@ -67,7 +70,15 @@ class _BoardRoomBackgroundState extends State<BoardRoomBackground> {
               hasCustomBg = true;
             }
 
-            if (!hasCustomBg && videoChosen) {
+            final customVideo = kIsWeb
+                ? StorageService.customVideoWebUrl.value
+                : StorageService.customVideoPath.value;
+            final hasCustomVideo =
+                customVideo != null && customVideo.isNotEmpty;
+            if (hasCustomVideo) {
+              bgWidget = const ColoredBox(color: Color(0xFF1A1730));
+              hasCustomBg = true;
+            } else if (!hasCustomBg && videoChosen) {
               bgWidget = BoardVideoPoster(preset: videoPreset);
             } else if (!hasCustomBg) {
               final gradient =
@@ -91,7 +102,9 @@ class _BoardRoomBackgroundState extends State<BoardRoomBackground> {
               fit: StackFit.expand,
               children: [
                 bgWidget,
-                if (showVideo)
+                if (hasCustomVideo && routeCurrent && !reduceMotion)
+                  CustomLoopVideo(path: customVideo)
+                else if (showVideo)
                   BoardVideoBackground(
                     key: ValueKey('room-video-${videoPreset.name}'),
                     preset: videoPreset,

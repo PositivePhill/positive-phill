@@ -29,9 +29,7 @@ class SanctuaryAudioProvider with ChangeNotifier {
       _volume = await _storage.getSanctuaryVolume();
       final raw = await _storage.getSanctuarySoundscape();
       final parsed = SanctuarySoundscape.fromStorageId(raw);
-      if (raw != null &&
-          raw.trim().isNotEmpty &&
-          parsed == null) {
+      if (raw != null && raw.trim().isNotEmpty && parsed == null) {
         await _storage.setSanctuarySoundscape(null);
       }
       _selectedSoundscape = parsed;
@@ -52,6 +50,22 @@ class SanctuaryAudioProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> playCustom() async {
+    _selectedSoundscape = null;
+    await _storage.setSanctuarySoundscape(null);
+    if (kIsWeb) {
+      final url = StorageService.customMusicWebUrl.value;
+      if (url == null || url.isEmpty) return;
+      await _service.playUrl(url, _volume);
+    } else {
+      final path = StorageService.customMusicPath.value;
+      if (path == null || path.isEmpty) return;
+      await _service.playFile(path, _volume);
+    }
+    _isPlaying = true;
+    notifyListeners();
+  }
+
   Future<void> stop() async {
     await _service.stop();
     _isPlaying = false;
@@ -68,7 +82,12 @@ class SanctuaryAudioProvider with ChangeNotifier {
 
   /// Human-readable subtitle for Settings (e.g. "Rainfall • playing" vs label only).
   String settingsSubtitle() {
+    final hasCustom = kIsWeb
+        ? (StorageService.customMusicWebUrl.value?.isNotEmpty ?? false)
+        : (StorageService.customMusicPath.value?.isNotEmpty ?? false);
     if (_selectedSoundscape == null) {
+      if (hasCustom && _isPlaying) return 'Your music · playing';
+      if (hasCustom) return 'Your music';
       return 'Off';
     }
     final label = _selectedSoundscape!.label;
