@@ -25,6 +25,7 @@ import 'package:positive_phill/services/ads_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
+import 'package:positive_phill/widgets/ambient_sparkle_field.dart';
 import 'package:positive_phill/widgets/daily_fortune_card.dart';
 import 'package:positive_phill/widgets/daily_quest_card.dart';
 import 'package:positive_phill/widgets/level_up_toast.dart';
@@ -873,6 +874,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     if (needsReadabilityScrim)
                       const Positioned.fill(child: _HomeReadabilityScrim()),
+                    const Positioned.fill(child: AmbientSparkleField()),
                     SafeArea(
                       child: LayoutBuilder(
                         builder: (context, constraints) {
@@ -1187,17 +1189,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                     index],
                                                             textBacklightEnabled:
                                                                 textBacklight,
-                                                            shareSubtitle:
-                                                                _selectedCategory
-                                                                        ?.displayName ??
-                                                                    (_currentPack[index]
-                                                                            .categories
-                                                                            .isNotEmpty
-                                                                        ? _currentPack[index]
-                                                                            .categories
-                                                                            .first
-                                                                            .displayName
-                                                                        : null),
+                                                            shareSubtitle: _selectedCategory
+                                                                    ?.displayName ??
+                                                                (_currentPack[
+                                                                            index]
+                                                                        .categories
+                                                                        .isNotEmpty
+                                                                    ? _currentPack[
+                                                                            index]
+                                                                        .categories
+                                                                        .first
+                                                                        .displayName
+                                                                    : null),
                                                             onSpeakWillStart:
                                                                 _onManualSpeakWillStart,
                                                             onSpeakStopped:

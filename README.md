@@ -68,7 +68,7 @@ The type pairing matches the landing page: **Fraunces** for quiet headings, **Ou
 - **Gentle progress**: XP and levels, streaks, daily quests, and a monthly session calendar
 - **Focus mode**, which quietens Home so the affirmation deck stays in front
 - **Inspirational board**: a photo, a gradient, or a muted looping video. Choices include Rain Window, Ocean Calm, Forest Light, Canopy Light, Campfire Glow, and Cosmic Drift
-- **Appearance**: light or dark theme, accent presets, and text backlight for busy backgrounds
+- **Appearance**: light or dark theme, accent presets, and text backlight for busy backgrounds. Cards carry a soft glow, and a light glitter drifts over Home, Stay, Glance, and the daily session. Reduce Motion keeps those still.
 - **Daily reminders** on Android and iOS
 - **Extra packs**: one free extra pack each day; further packs unlock through a rewarded ad on Android and iOS. Ads are skipped on the web
 - **YouImageFlip**, a companion image game, opened from Settings

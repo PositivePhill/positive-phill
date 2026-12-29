@@ -12,6 +12,8 @@ import 'package:positive_phill/services/glance_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/services/keep_awake.dart';
 import 'package:positive_phill/theme.dart';
+import 'package:positive_phill/widgets/ambient_sparkle_field.dart';
+import 'package:positive_phill/widgets/reduce_motion.dart';
 import 'package:positive_phill/widgets/sanctuary_sounds_sheet.dart';
 
 /// A black full-screen hold for today's line, with optional calm music.
@@ -32,7 +34,8 @@ class _StayScreenState extends State<StayScreen> {
   void initState() {
     super.initState();
     unawaited(setKeepAwake(true));
-    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(context.read<SanctuaryAudioProvider>().startOnLaunch());
@@ -121,99 +124,128 @@ class _StayScreenState extends State<StayScreen> {
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Padding(
-            padding: AppSpacing.paddingLg,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    tooltip: 'Leave Stay',
-                    onPressed: _leave,
-                    icon: const Icon(Icons.close_rounded, color: cream),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  'POSITIVE PHILL',
-                  textAlign: TextAlign.center,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 2.4,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  _line ?? 'Loading today\'s line…',
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineMedium?.copyWith(
-                    color: cream,
-                    fontSize: 32,
-                    height: 1.28,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: AmbientSparkleField(night: true, density: 34),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: AppSpacing.paddingLg,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    IconButton(
-                      tooltip: 'Speak',
-                      onPressed: _line == null ? null : _speak,
-                      icon: const Icon(Icons.volume_up_rounded),
-                      color: const Color(0xFF8FE6D6),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    IconButton(
-                      tooltip: musicOn ? 'Stop music' : 'Play calm music',
-                      onPressed: _toggleMusic,
-                      icon: Icon(
-                        musicOn
-                            ? Icons.music_off_rounded
-                            : Icons.music_note_rounded,
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        tooltip: 'Leave Stay',
+                        onPressed: _leave,
+                        icon: const Icon(Icons.close_rounded, color: cream),
                       ),
-                      color: const Color(0xFF8FE6D6),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'POSITIVE PHILL',
+                      textAlign: TextAlign.center,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 2.4,
+                        shadows: const [
+                          Shadow(
+                            color: Color(0x668FE6D6),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AnimatedOpacity(
+                      opacity: _line == null ? 0.55 : 1,
+                      duration: ReduceMotion.of(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 520),
+                      child: Text(
+                        _line ?? 'Loading today\'s line…',
+                        textAlign: TextAlign.center,
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: cream,
+                          fontSize: 32,
+                          height: 1.28,
+                          fontWeight: FontWeight.w600,
+                          shadows: const [
+                            Shadow(
+                              color: Color(0x998FE6D6),
+                              blurRadius: 22,
+                            ),
+                            Shadow(
+                              color: Color(0x66D4CBFF),
+                              blurRadius: 36,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'Speak',
+                          onPressed: _line == null ? null : _speak,
+                          icon: const Icon(Icons.volume_up_rounded),
+                          color: const Color(0xFF8FE6D6),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        IconButton(
+                          tooltip: musicOn ? 'Stop music' : 'Play calm music',
+                          onPressed: _toggleMusic,
+                          icon: Icon(
+                            musicOn
+                                ? Icons.music_off_rounded
+                                : Icons.music_note_rounded,
+                          ),
+                          color: const Color(0xFF8FE6D6),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      musicOn
+                          ? sanctuary.settingsSubtitle()
+                          : sanctuary.customSelected
+                              ? 'Play your music'
+                              : 'Play ${sanctuary.selectedSoundscape?.label.toLowerCase() ?? 'calm music'}',
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: muted,
+                        fontSize: 14,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => showSanctuarySoundsSheet(context),
+                      child: Text(
+                        'Switch songs or upload yours',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF8FE6D6),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'The screen stays on while you stay.',
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: muted.withValues(alpha: 0.8),
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  musicOn
-                      ? sanctuary.settingsSubtitle()
-                      : sanctuary.customSelected
-                          ? 'Play your music'
-                          : 'Play ${sanctuary.selectedSoundscape?.label.toLowerCase() ?? 'calm music'}',
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: muted,
-                    fontSize: 14,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => showSanctuarySoundsSheet(context),
-                  child: Text(
-                    'Switch songs or upload yours',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF8FE6D6),
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  'The screen stays on while you stay.',
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: muted.withValues(alpha: 0.8),
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
