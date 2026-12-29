@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
-/// Breathing halo and a light sweep around an affirmation card.
+/// A slow breath of light around an affirmation card.
+///
+/// The glow rises and falls on a calm pace so the card feels held. A favorite
+/// gets one short acknowledgment. Reduce Motion keeps the halo still.
 class AffirmationGlow extends StatefulWidget {
   const AffirmationGlow({
     super.key,
@@ -35,20 +38,16 @@ class _AffirmationGlowState extends State<AffirmationGlow>
     super.initState();
     _breath = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4200),
+      duration: const Duration(milliseconds: 5600),
     );
     _sheen = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 1800),
     );
     _burst = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 900),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _playSheen();
-    });
   }
 
   @override
@@ -104,20 +103,21 @@ class _AffirmationGlowState extends State<AffirmationGlow>
     return AnimatedBuilder(
       animation: Listenable.merge([_breath, _sheen, _burst]),
       builder: (context, child) {
-        final glow = 0.35 + (_breath.value * 0.65);
+        final glow = Curves.easeInOut.transform(_breath.value);
         final burst = Curves.easeOut.transform(_burst.value);
+        final sheen = Curves.easeInOut.transform(_sheen.value);
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             boxShadow: [
               BoxShadow(
-                color: scheme.primary.withValues(alpha: 0.10 + glow * 0.16),
-                blurRadius: 18 + glow * 16,
-                spreadRadius: glow * 1.2,
+                color: scheme.primary.withValues(alpha: 0.08 + glow * 0.10),
+                blurRadius: 16 + glow * 12,
+                spreadRadius: glow * 0.6,
               ),
               BoxShadow(
-                color: scheme.secondary.withValues(alpha: 0.06 + glow * 0.10),
-                blurRadius: 28 + glow * 10,
+                color: scheme.secondary.withValues(alpha: 0.04 + glow * 0.06),
+                blurRadius: 26 + glow * 8,
                 offset: const Offset(0, 8),
               ),
             ],
@@ -127,13 +127,13 @@ class _AffirmationGlowState extends State<AffirmationGlow>
             child: Stack(
               children: [
                 child!,
-                if (_sheen.value > 0 && _sheen.value < 1)
+                if (sheen > 0 && sheen < 1)
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
                         painter: _SheenPainter(
-                          progress: _sheen.value,
-                          color: Colors.white.withValues(alpha: 0.34),
+                          progress: sheen,
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
                       ),
                     ),
@@ -210,14 +210,14 @@ class _FavoriteBurstPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final origin = Offset(size.width * 0.28, size.height * 0.82);
     final paint = Paint()..style = PaintingStyle.fill;
-    for (var i = 0; i < 8; i++) {
-      final angle = (i / 8) * math.pi * 2;
-      final distance = 10 + progress * 28;
+    for (var i = 0; i < 6; i++) {
+      final angle = (i / 6) * math.pi * 2;
+      final distance = 8 + progress * 18;
       final point =
           origin + Offset(math.cos(angle), math.sin(angle)) * distance;
       paint.color =
-          (i.isEven ? color : accent).withValues(alpha: (1 - progress) * 0.85);
-      canvas.drawCircle(point, 2.2 * (1 - progress * 0.4), paint);
+          (i.isEven ? color : accent).withValues(alpha: (1 - progress) * 0.55);
+      canvas.drawCircle(point, 1.8 * (1 - progress * 0.35), paint);
     }
   }
 

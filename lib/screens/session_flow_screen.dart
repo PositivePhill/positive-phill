@@ -263,7 +263,7 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
             ),
             body: Stack(
               children: [
-                const Positioned.fill(child: AmbientSparkleField(density: 22)),
+                const Positioned.fill(child: AmbientSparkleField(density: 10)),
                 SafeArea(
                   child: _awaitingBreath
                       ? BreathPause(

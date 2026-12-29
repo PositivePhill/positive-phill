@@ -874,7 +874,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     if (needsReadabilityScrim)
                       const Positioned.fill(child: _HomeReadabilityScrim()),
-                    const Positioned.fill(child: AmbientSparkleField()),
+                    const Positioned.fill(
+                      child: AmbientSparkleField(density: 12),
+                    ),
                     SafeArea(
                       child: LayoutBuilder(
                         builder: (context, constraints) {

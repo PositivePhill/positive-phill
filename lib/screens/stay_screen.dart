@@ -127,7 +127,7 @@ class _StayScreenState extends State<StayScreen> {
         body: Stack(
           children: [
             const Positioned.fill(
-              child: AmbientSparkleField(night: true, density: 34),
+              child: AmbientSparkleField(night: true, density: 16),
             ),
             SafeArea(
               child: Padding(

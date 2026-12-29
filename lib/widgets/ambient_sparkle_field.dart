@@ -3,15 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
-/// Soft drifting glitter drawn behind a room.
+/// A quiet field of light behind a room.
 ///
-/// Particles stay sparse so affirmation text remains the focus. Reduce Motion
-/// and widget tests paint a still field.
+/// Motion stays slow and sparse so the affirmation remains the thing a person
+/// reads. Reduce Motion and widget tests paint a still field.
 class AmbientSparkleField extends StatefulWidget {
   const AmbientSparkleField({
     super.key,
     this.night = false,
-    this.density = 26,
+    this.density = 14,
   });
 
   /// Brighter cream and mint sparks for the black Stay screen.
@@ -32,17 +32,17 @@ class _AmbientSparkleFieldState extends State<AmbientSparkleField>
     super.initState();
     _drift = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 18),
+      duration: const Duration(seconds: 32),
     );
     final random = math.Random(widget.night ? 11 : 7);
     _sparks = List<_Spark>.generate(widget.density, (index) {
       return _Spark(
         x: random.nextDouble(),
         y: random.nextDouble(),
-        size: 1.1 + random.nextDouble() * 2.4,
-        speed: 0.08 + random.nextDouble() * 0.18,
+        size: 0.9 + random.nextDouble() * 1.6,
+        speed: 0.04 + random.nextDouble() * 0.08,
         phase: random.nextDouble(),
-        star: index % 5 == 0,
+        star: index % 7 == 0,
         colorIndex: random.nextInt(3),
       );
     });
@@ -148,10 +148,10 @@ class _SparklePainter extends CustomPainter {
       final drift = (progress * spark.speed) % 1.0;
       final x = ((spark.x + drift) % 1.0) * size.width;
       final wave = math.sin((progress + spark.phase) * math.pi * 2);
-      final y = ((spark.y + wave * 0.035) % 1.0) * size.height;
-      final twinkle = 0.35 +
-          0.65 * (0.5 + 0.5 * math.sin((progress + spark.phase) * math.pi * 4));
-      final alpha = (night ? 0.22 : 0.16) + twinkle * (night ? 0.55 : 0.38);
+      final y = ((spark.y + wave * 0.018) % 1.0) * size.height;
+      final twinkle = 0.55 +
+          0.45 * (0.5 + 0.5 * math.sin((progress + spark.phase) * math.pi * 2));
+      final alpha = (night ? 0.10 : 0.07) + twinkle * (night ? 0.28 : 0.16);
       final color =
           colors[spark.colorIndex].withValues(alpha: alpha.clamp(0.0, 1.0));
       paint.color = color;

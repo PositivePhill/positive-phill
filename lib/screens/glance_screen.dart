@@ -66,7 +66,7 @@ class _GlanceScreenState extends State<GlanceScreen> {
           backgroundColor: Colors.transparent,
           body: Stack(
             children: [
-              const Positioned.fill(child: AmbientSparkleField()),
+              const Positioned.fill(child: AmbientSparkleField(density: 10)),
               SafeArea(
                 child: Center(
                   child: ConstrainedBox(
@@ -118,12 +118,11 @@ class _GlanceScreenState extends State<GlanceScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.lg),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x556F5CFF),
+                                  color: Color(0x336F5CFF),
                                   blurRadius: 28,
-                                  spreadRadius: 1,
                                 ),
                                 BoxShadow(
-                                  color: Color(0x448FE6D6),
+                                  color: Color(0x228FE6D6),
                                   blurRadius: 36,
                                 ),
                               ],

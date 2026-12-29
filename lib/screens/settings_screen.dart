@@ -770,9 +770,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             systemReduces && !reduceMotion
                                 ? 'Already on from your device accessibility '
                                     'settings: posters replace video and glow, '
-                                    'glitter, and animations are minimized'
+                                    'light, and animations are minimized'
                                 : 'Show still posters instead of video and minimize '
-                                    'glow, glitter, and animations',
+                                    'glow, light, and animations',
                           ),
                           value: reduceMotion,
                           onChanged: (value) async {
