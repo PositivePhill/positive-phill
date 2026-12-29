@@ -26,7 +26,7 @@ class AffirmationShareExportService {
     required Affirmation affirmation,
     String? categoryLabel,
   }) async {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final overlayState = Overlay.of(context, rootOverlay: true);
     final key = GlobalKey();
     late OverlayEntry entry;
@@ -36,17 +36,19 @@ class AffirmationShareExportService {
         top: 0,
         child: IgnorePointer(
           child: ExcludeSemantics(
-            child: Material(
-              color: Colors.transparent,
-              child: RepaintBoundary(
-                key: key,
-                child: SizedBox(
-                  width: 360,
-                  height: 450,
-                  child: ShareCardCanvas(
-                    affirmation: affirmation,
-                    categoryLabel: categoryLabel,
-                    colorScheme: colorScheme,
+            child: Theme(
+              data: theme,
+              child: Material(
+                color: ShareCardCanvas.paper,
+                child: RepaintBoundary(
+                  key: key,
+                  child: SizedBox(
+                    width: 360,
+                    height: 450,
+                    child: ShareCardCanvas(
+                      affirmation: affirmation,
+                      categoryLabel: categoryLabel,
+                    ),
                   ),
                 ),
               ),

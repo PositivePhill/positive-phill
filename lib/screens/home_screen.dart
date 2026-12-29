@@ -17,6 +17,7 @@ import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/quest_helper.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
 import 'package:positive_phill/services/deck_auto_play.dart';
+import 'package:positive_phill/services/glance_service.dart';
 import 'package:positive_phill/platform/background_image.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/services/ads_service.dart';
@@ -377,6 +378,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _prefetchVisibleVoice();
     _speakCurrentIfAutoRead();
     _maybeStartAutoPlay();
+    unawaited(GlanceService().publish());
   }
 
   void _speakCurrentIfAutoRead() {
@@ -469,6 +471,66 @@ class _HomeScreenState extends State<HomeScreen> {
         _autoPlayAdvancing = false;
       }
     }
+  }
+
+  void _onManualSpeakWillStart() {
+    if (_autoPlayActive) _stopAutoPlay(stopSpeech: true);
+  }
+
+  void _onManualSpeakStopped() {
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    _pauseAutoPlay(stopSpeech: false);
+  }
+
+  void _onManualSpeakFinished() {
+    if (!mounted) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    unawaited(_continueAutoPlayAfterSpeak());
+  }
+
+  /// After a manual Speak, keep Auto-Play moving, including Loop.
+  Future<void> _continueAutoPlayAfterSpeak() async {
+    if (!mounted || _currentPack.isEmpty) return;
+    final tts = _tts ?? context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    final gen = ++_autoPlayGen;
+    _autoPlayPaused = false;
+    _autoPlayActive = true;
+    if (mounted) setState(() {});
+    await Future<void>.delayed(DeckAutoPlay.pauseAfterSpeech);
+    if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+    final next = DeckAutoPlay.nextIndex(
+      current: _currentPage,
+      length: _currentPack.length,
+      loop: tts.loopDeck,
+    );
+    if (next == null) {
+      _autoPlayActive = false;
+      _autoPlayPaused = true;
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!_pageController.hasClients) return;
+    _autoPlayAdvancing = true;
+    try {
+      if (!mounted) return;
+      if (ReduceMotion.of(context)) {
+        _pageController.jumpToPage(next);
+      } else {
+        await _pageController.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    } finally {
+      _autoPlayAdvancing = false;
+    }
+    if (!mounted || gen != _autoPlayGen) return;
+    _autoPlayActive = false;
+    _maybeStartAutoPlay();
   }
 
   void _prefetchVisibleVoice() {
@@ -1087,40 +1149,46 @@ class _HomeScreenState extends State<HomeScreen> {
                                                           _scheduleDeckSnap(),
                                                       onPointerCancel: (_) =>
                                                           _scheduleDeckSnap(),
-                                                      child: Listener(
-                                                        onPointerDown: (_) {
-                                                          if (_autoPlayActive) {
-                                                            _pauseAutoPlay();
-                                                          }
-                                                        },
-                                                        child: PageView.builder(
-                                                          controller:
-                                                              _pageController,
-                                                          pageSnapping: true,
-                                                          physics:
-                                                              const PageScrollPhysics(
-                                                            parent:
-                                                                ClampingScrollPhysics(),
-                                                          ),
-                                                          itemCount:
-                                                              _currentPack
-                                                                  .length,
-                                                          onPageChanged:
-                                                              _onPageChanged,
-                                                          itemBuilder:
-                                                              (context, index) {
-                                                            return AffirmationCard(
-                                                              affirmation:
-                                                                  _currentPack[
-                                                                      index],
-                                                              textBacklightEnabled:
-                                                                  textBacklight,
-                                                              shareSubtitle:
-                                                                  _selectedCategory
-                                                                      ?.displayName,
-                                                            );
-                                                          },
+                                                      child: PageView.builder(
+                                                        controller:
+                                                            _pageController,
+                                                        pageSnapping: true,
+                                                        physics:
+                                                            const PageScrollPhysics(
+                                                          parent:
+                                                              ClampingScrollPhysics(),
                                                         ),
+                                                        itemCount:
+                                                            _currentPack.length,
+                                                        onPageChanged:
+                                                            _onPageChanged,
+                                                        itemBuilder:
+                                                            (context, index) {
+                                                          return AffirmationCard(
+                                                            affirmation:
+                                                                _currentPack[
+                                                                    index],
+                                                            textBacklightEnabled:
+                                                                textBacklight,
+                                                            shareSubtitle:
+                                                                _selectedCategory
+                                                                        ?.displayName ??
+                                                                    (_currentPack[index]
+                                                                            .categories
+                                                                            .isNotEmpty
+                                                                        ? _currentPack[index]
+                                                                            .categories
+                                                                            .first
+                                                                            .displayName
+                                                                        : null),
+                                                            onSpeakWillStart:
+                                                                _onManualSpeakWillStart,
+                                                            onSpeakStopped:
+                                                                _onManualSpeakStopped,
+                                                            onSpeakFinished:
+                                                                _onManualSpeakFinished,
+                                                          );
+                                                        },
                                                       ),
                                                     ),
                                                   ),

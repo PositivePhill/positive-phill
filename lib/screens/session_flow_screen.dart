@@ -152,6 +152,52 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
     }
   }
 
+  void _onManualSpeakWillStart() {
+    if (_autoPlayActive) _stopAutoPlay(stopSpeech: true);
+  }
+
+  void _onManualSpeakStopped() {
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    _pauseAutoPlay(stopSpeech: false);
+  }
+
+  void _onManualSpeakFinished() {
+    if (!mounted) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    unawaited(_continueAutoPlayAfterSpeak());
+  }
+
+  /// After a manual Speak, keep the session moving, including Loop.
+  Future<void> _continueAutoPlayAfterSpeak() async {
+    if (!mounted || _sessionPack.isEmpty) return;
+    final tts = _tts ?? context.read<TtsProvider>();
+    if (!tts.autoPlay) return;
+    final gen = ++_autoPlayGen;
+    _autoPlayPaused = false;
+    _autoPlayActive = true;
+    if (mounted) setState(() {});
+    await Future<void>.delayed(DeckAutoPlay.pauseAfterSpeech);
+    if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+    final next = DeckAutoPlay.nextIndex(
+      current: _currentIndex,
+      length: _sessionPack.length,
+      loop: tts.loopDeck,
+    );
+    if (next == null) {
+      _autoPlayActive = false;
+      _autoPlayPaused = true;
+      if (mounted) setState(() {});
+      return;
+    }
+    setState(() {
+      _autoPlayActive = false;
+      _currentIndex = next;
+    });
+    _maybeStartAutoPlay();
+  }
+
   Future<void> _startSessionWithCategories(
       List<AffirmationCategory> categories) async {
     final pack =
@@ -274,11 +320,9 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
                                           _resumeAutoPlay();
                                         }
                                       },
-                                      onUserInteract: () {
-                                        if (_autoPlayActive) {
-                                          _pauseAutoPlay();
-                                        }
-                                      },
+                                      onSpeakWillStart: _onManualSpeakWillStart,
+                                      onSpeakStopped: _onManualSpeakStopped,
+                                      onSpeakFinished: _onManualSpeakFinished,
                                     ),
                                   ),
                                 );
@@ -494,7 +538,9 @@ class SessionContent extends StatelessWidget {
   final bool autoPlayEnabled;
   final bool autoPlayActive;
   final VoidCallback onToggleAutoPlay;
-  final VoidCallback onUserInteract;
+  final VoidCallback onSpeakWillStart;
+  final VoidCallback onSpeakStopped;
+  final VoidCallback onSpeakFinished;
 
   const SessionContent({
     super.key,
@@ -506,7 +552,9 @@ class SessionContent extends StatelessWidget {
     this.autoPlayEnabled = false,
     this.autoPlayActive = false,
     required this.onToggleAutoPlay,
-    required this.onUserInteract,
+    required this.onSpeakWillStart,
+    required this.onSpeakStopped,
+    required this.onSpeakFinished,
   });
 
   @override
@@ -532,20 +580,20 @@ class SessionContent extends StatelessWidget {
             style: textTheme.bodyMedium?.copyWith(color: muted),
           ),
           const Spacer(),
-          Listener(
-            onPointerDown: (_) => onUserInteract(),
-            child: AnimatedSwitcher(
-              duration: ReduceMotion.of(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              child: AffirmationCard(
-                key: ValueKey(affirmation.id),
-                affirmation: affirmation,
-                showActions: true,
-                shareSubtitle: affirmation.categories.isNotEmpty
-                    ? affirmation.categories.first.displayName
-                    : null,
-              ),
+          AnimatedSwitcher(
+            duration: ReduceMotion.of(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 280),
+            child: AffirmationCard(
+              key: ValueKey(affirmation.id),
+              affirmation: affirmation,
+              showActions: true,
+              shareSubtitle: affirmation.categories.isNotEmpty
+                  ? affirmation.categories.first.displayName
+                  : null,
+              onSpeakWillStart: onSpeakWillStart,
+              onSpeakStopped: onSpeakStopped,
+              onSpeakFinished: onSpeakFinished,
             ),
           ),
           if (autoPlayEnabled) ...[

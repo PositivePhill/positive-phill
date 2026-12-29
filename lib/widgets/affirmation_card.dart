@@ -21,12 +21,24 @@ class AffirmationCard extends StatefulWidget {
   /// Optional label on share card (e.g. category name).
   final String? shareSubtitle;
 
+  /// Called before a manual Speak starts, so Auto-Play can yield the voice.
+  final VoidCallback? onSpeakWillStart;
+
+  /// Called when the user stops a manual Speak.
+  final VoidCallback? onSpeakStopped;
+
+  /// Called after a manual Speak finishes on its own.
+  final VoidCallback? onSpeakFinished;
+
   const AffirmationCard({
     super.key,
     required this.affirmation,
     this.showActions = true,
     this.textBacklightEnabled = true,
     this.shareSubtitle,
+    this.onSpeakWillStart,
+    this.onSpeakStopped,
+    this.onSpeakFinished,
   });
 
   @override
@@ -38,6 +50,7 @@ class _AffirmationCardState extends State<AffirmationCard>
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   final ScrollController _textScrollController = ScrollController();
+  int _speakGen = 0;
 
   @override
   void initState() {
@@ -133,11 +146,18 @@ class _AffirmationCardState extends State<AffirmationCard>
     final isThisCardSpeaking =
         tts.isSpeaking && tts.currentText == widget.affirmation.text;
     if (isThisCardSpeaking) {
+      _speakGen++;
       await tts.stop();
+      widget.onSpeakStopped?.call();
     } else {
-      await tts.speak(widget.affirmation.text);
+      final gen = ++_speakGen;
+      widget.onSpeakWillStart?.call();
+      await tts.speakAndWait(widget.affirmation.text);
+      if (!mounted || gen != _speakGen) return;
       // Quest: listen with voice
-      if (mounted) await completeQuest(context, QuestType.usedVoice);
+      await completeQuest(context, QuestType.usedVoice);
+      if (!mounted || gen != _speakGen) return;
+      widget.onSpeakFinished?.call();
     }
   }
 

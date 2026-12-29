@@ -12,6 +12,7 @@ import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/nav.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
+import 'package:positive_phill/services/glance_service.dart';
 import 'package:positive_phill/services/kokoro_voice.dart';
 import 'package:positive_phill/services/local_media_store.dart';
 import 'package:positive_phill/services/storage_service.dart';
@@ -24,6 +25,7 @@ void main() async {
   await StorageService.hydrateReduceMotionOnLaunch();
   await StorageService.hydratePanelLookOnLaunch();
   await restoreCustomMediaUrls();
+  unawaited(GlanceService().publish());
   if (kIsWeb && StorageService.kokoroEnabled.value) {
     unawaited(KokoroVoice.prepare());
   }
