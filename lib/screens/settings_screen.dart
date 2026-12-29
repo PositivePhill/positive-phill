@@ -268,12 +268,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _downloadKokoro() async {
+  Future<void> _toggleKokoro(bool enabled) async {
     HapticsService.feedback(FeedbackType.selection);
-    ScaffoldMessenger.of(context).showMotionAwareSnackBar(
-      const SnackBar(content: Text('Downloading the Kokoro voice…')),
-    );
-    final ok = await KokoroVoice.download();
+    if (!enabled) {
+      KokoroVoice.stop();
+      await _storage.setKokoroEnabled(false);
+      if (mounted) setState(() {});
+      return;
+    }
+    final ok = await KokoroVoice.prepare();
     if (!mounted) return;
     if (ok) {
       await _storage.setKokoroEnabled(true);
@@ -282,10 +285,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text('Kokoro voice is ready')),
       );
     } else {
+      await _storage.setKokoroEnabled(false);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showMotionAwareSnackBar(
-        const SnackBar(content: Text('Could not download the Kokoro voice')),
+        const SnackBar(content: Text('Could not start the Kokoro voice')),
       );
     }
+    if (mounted) setState(() {});
   }
 
   Future<void> _clearBackground() async {
@@ -923,16 +929,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? () => _showVoicePickerSheet(context, tts)
                             : null,
                       ),
-                    ListTile(
-                      leading:
+                    SwitchListTile(
+                      secondary:
                           Icon(Icons.auto_awesome, color: colorScheme.primary),
                       title: const Text('Kokoro voice'),
                       subtitle: Text(
                         KokoroVoice.supported
-                            ? 'Download once, about 115 MB. Speech then stays on this device.'
+                            ? 'Installed with the web app. Natural speech stays on this device.'
                             : 'Available in the web app. This device uses its best installed voice.',
                       ),
-                      onTap: KokoroVoice.supported ? _downloadKokoro : null,
+                      value: KokoroVoice.supported &&
+                          StorageService.kokoroEnabled.value,
+                      onChanged: KokoroVoice.supported && tts.voiceEnabled
+                          ? _toggleKokoro
+                          : null,
                     ),
                     ListTile(
                       leading: Icon(Icons.play_circle_outline,
@@ -1057,29 +1067,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context.push('/webview');
                       },
                     ),
-                    ListTile(
-                      leading: Icon(Icons.movie_outlined,
-                          color: colorScheme.onSurfaceVariant),
-                      title: Text(
-                        'Background video credit',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      subtitle: Text(
-                        BoardVideoPreset.canopyLight.creditLabel ?? '',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      trailing: Icon(Icons.open_in_new,
-                          size: 18, color: colorScheme.onSurfaceVariant),
-                      onTap: () {
-                        HapticsService.feedback(FeedbackType.selection);
-                        final url = BoardVideoPreset.canopyLight.creditUrl;
-                        if (url != null) _openExternalUrl(url);
-                      },
-                    ),
+                    for (final preset in [
+                      BoardVideoPreset.oceanCalm,
+                      BoardVideoPreset.canopyLight,
+                    ])
+                      if (preset.creditUrl != null)
+                        ListTile(
+                          leading: Icon(Icons.movie_outlined,
+                              color: colorScheme.onSurfaceVariant),
+                          title: Text(
+                            'Background video credit',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                          subtitle: Text(
+                            preset.creditLabel ?? '',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                          ),
+                          trailing: Icon(Icons.open_in_new,
+                              size: 18, color: colorScheme.onSurfaceVariant),
+                          onTap: () {
+                            HapticsService.feedback(FeedbackType.selection);
+                            final url = preset.creditUrl;
+                            if (url != null) _openExternalUrl(url);
+                          },
+                        ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                       child: Text(

@@ -37,6 +37,7 @@ class TtsProvider with ChangeNotifier {
   /// started the current utterance. Stale end events from a previous
   /// utterance are ignored when a newer one has already been armed.
   int _playingCommittedEpoch = 0;
+  Timer? _speakWatchdog;
 
   bool get voiceEnabled => _voiceEnabled;
   double get speechRate => _speechRate;
@@ -80,9 +81,29 @@ class TtsProvider with ChangeNotifier {
   void _tryEndPlaybackFromHandler() {
     if (_playingCommittedEpoch != _committedPlaybackEpoch) return;
     if (_committedPlaybackEpoch != _playbackEpoch) return;
+    _clearSpeakingState();
+  }
+
+  void _clearSpeakingState() {
+    _speakWatchdog?.cancel();
+    _speakWatchdog = null;
     _isSpeaking = false;
     _currentText = null;
     notifyListeners();
+  }
+
+  void _armSpeakWatchdog(String text) {
+    _speakWatchdog?.cancel();
+    // Web speechSynthesis sometimes never fires completion. Clear the
+    // speaking state so Auto-Read and Speak do not stay stuck.
+    final words = text.trim().split(RegExp(r'\s+')).length;
+    final ms = (1800 + words * 420).clamp(2500, 12000);
+    final epoch = _committedPlaybackEpoch;
+    _speakWatchdog = Timer(Duration(milliseconds: ms), () {
+      if (_committedPlaybackEpoch != epoch) return;
+      if (!_isSpeaking) return;
+      _clearSpeakingState();
+    });
   }
 
   Future<void> _loadSettings() async {
@@ -179,19 +200,25 @@ class TtsProvider with ChangeNotifier {
       KokoroVoice.stop();
       // New utterance arms a fresh playback epoch after the engine stops.
       _playbackEpoch++;
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      // Keep this short so a swipe still counts as a user gesture on web.
+      await Future<void>.delayed(const Duration(milliseconds: 40));
       // Bail out if a newer speak() request has already superseded this one.
       if (mySeq != _speakSeq) return;
       _committedPlaybackEpoch = _playbackEpoch;
       _currentText = text;
       _isSpeaking = true;
       notifyListeners();
+      _armSpeakWatchdog(text);
       if (StorageService.kokoroEnabled.value && KokoroVoice.supported) {
-        await KokoroVoice.speak(text.trim());
+        try {
+          await KokoroVoice.speak(text.trim());
+        } catch (e) {
+          // A newer swipe can stop playback before the clip starts. That is
+          // not a failed reading, and Auto-Read should stay available.
+          debugPrint('TtsProvider: kokoro speak ended: $e');
+        }
         if (mySeq == _speakSeq) {
-          _isSpeaking = false;
-          _currentText = null;
-          notifyListeners();
+          _clearSpeakingState();
         }
         return;
       }
@@ -200,9 +227,7 @@ class TtsProvider with ChangeNotifier {
       debugPrint('TtsProvider: speak error: $e');
       if (mySeq == _speakSeq) {
         _playbackEpoch++;
-        _isSpeaking = false;
-        _currentText = null;
-        notifyListeners();
+        _clearSpeakingState();
       }
     }
   }
@@ -217,9 +242,7 @@ class TtsProvider with ChangeNotifier {
     } catch (e) {
       debugPrint('TtsProvider: stop error: $e');
     }
-    _isSpeaking = false;
-    _currentText = null;
-    notifyListeners();
+    _clearSpeakingState();
   }
 
   Future<void> setVoiceEnabled(bool value) async {
@@ -280,6 +303,7 @@ class TtsProvider with ChangeNotifier {
 
   @override
   void dispose() {
+    _speakWatchdog?.cancel();
     if (!kIsWeb) {
       _tts.stop();
     }

@@ -54,6 +54,9 @@ void main() {
       BoardVideoPreset.canopyLight.creditUrl,
       'https://pixabay.com/videos/sunlight-sunbeam-tree-canopy-leaf-9491/',
     );
-    expect(BoardVideoPreset.oceanCalm.creditUrl, isNull);
+    expect(
+      BoardVideoPreset.oceanCalm.creditUrl,
+      'https://pixabay.com/videos/ai-generated-beach-loop-tropical-287096/',
+    );
   });
 }

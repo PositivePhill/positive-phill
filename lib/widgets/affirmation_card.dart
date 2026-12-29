@@ -214,6 +214,18 @@ class _AffirmationCardState extends State<AffirmationCard>
                         maxWidth: width,
                         maxHeight: constraints.maxHeight,
                       );
+                      final painter = TextPainter(
+                        text: TextSpan(
+                          text: widget.affirmation.text,
+                          style: style,
+                        ),
+                        textAlign: TextAlign.center,
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout(maxWidth: width);
+                      final overflows =
+                          painter.height > constraints.maxHeight + 0.5;
+                      painter.dispose();
                       return Center(
                         child: SizedBox(
                           width: width,
@@ -221,9 +233,12 @@ class _AffirmationCardState extends State<AffirmationCard>
                           // overflows, signalling that more text is below.
                           child: Scrollbar(
                             controller: _textScrollController,
-                            thumbVisibility: true,
+                            thumbVisibility: overflows,
                             child: SingleChildScrollView(
                               controller: _textScrollController,
+                              physics: overflows
+                                  ? const ClampingScrollPhysics()
+                                  : const NeverScrollableScrollPhysics(),
                               child: Text(
                                 widget.affirmation.text,
                                 key: const ValueKey('affirmation-card-text'),

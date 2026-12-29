@@ -66,7 +66,7 @@ enum BoardVideoPreset {
   Color get posterPlaceholderColor => switch (this) {
         BoardVideoPreset.none => const Color(0xFF121212),
         BoardVideoPreset.rainWindow => const Color(0xFF6D6B6F),
-        BoardVideoPreset.oceanCalm => const Color(0xFF686E71),
+        BoardVideoPreset.oceanCalm => const Color(0xFF8FCBBE),
         BoardVideoPreset.forestLight => const Color(0xFF666945),
         BoardVideoPreset.canopyLight => const Color(0xFF3E5A28),
         BoardVideoPreset.campfireGlow => const Color(0xFF22100B),
@@ -78,11 +78,15 @@ enum BoardVideoPreset {
   String? get creditUrl => switch (this) {
         BoardVideoPreset.canopyLight =>
           'https://pixabay.com/videos/sunlight-sunbeam-tree-canopy-leaf-9491/',
+        BoardVideoPreset.oceanCalm =>
+          'https://pixabay.com/videos/ai-generated-beach-loop-tropical-287096/',
         _ => null,
       };
 
   String? get creditLabel => switch (this) {
         BoardVideoPreset.canopyLight => 'Canopy Light by chayka1270 on Pixabay',
+        BoardVideoPreset.oceanCalm =>
+          'Ocean Calm by doktorkleinmusic on Pixabay',
         _ => null,
       };
 
