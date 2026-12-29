@@ -16,6 +16,7 @@ import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/quest_helper.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
+import 'package:positive_phill/services/deck_auto_play.dart';
 import 'package:positive_phill/platform/background_image.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/services/ads_service.dart';
@@ -99,6 +100,12 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _zenMode = false;
   bool _readyForAutoRead = false;
   bool _snapListenerAttached = false;
+  bool _autoPlayActive = false;
+  bool _autoPlayPaused = false;
+  bool _autoPlayAdvancing = false;
+  bool _routeWasCurrent = true;
+  int _autoPlayGen = 0;
+  TtsProvider? _tts;
 
   /// Video is mounted only after Home has rendered once (poster shows first).
   final ValueNotifier<bool> _videoMountAllowed = ValueNotifier<bool>(false);
@@ -135,6 +142,37 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(_loadBoardVideoPreset());
     });
     _listenForLevelUp();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tts = context.read<TtsProvider>();
+      _tts!.addListener(_onTtsChanged);
+      _maybeStartAutoPlay();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (_routeWasCurrent && !current) {
+      _stopAutoPlay(stopSpeech: true);
+    } else if (!_routeWasCurrent && current && !_autoPlayPaused) {
+      _maybeStartAutoPlay();
+    }
+    _routeWasCurrent = current;
+  }
+
+  void _onTtsChanged() {
+    if (!mounted) return;
+    final tts = _tts;
+    if (tts == null) return;
+    if (!tts.autoPlay) {
+      _autoPlayPaused = false;
+      if (_autoPlayActive) _stopAutoPlay();
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!_autoPlayPaused) _maybeStartAutoPlay();
   }
 
   /// PageView is not in the tree until the daily pack loads, so the snap
@@ -199,6 +237,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _tts?.removeListener(_onTtsChanged);
+    _stopAutoPlay();
     _levelUpNotifier?.removeListener(_onLevelUp);
     _autoReadDebounce?.cancel();
     if (_snapListenerAttached && _pageController.hasClients) {
@@ -336,14 +376,99 @@ class _HomeScreenState extends State<HomeScreen> {
     _scheduleDeckSnap();
     _prefetchVisibleVoice();
     _speakCurrentIfAutoRead();
+    _maybeStartAutoPlay();
   }
 
   void _speakCurrentIfAutoRead() {
     if (!_readyForAutoRead || _currentPack.isEmpty) return;
     if (_currentPage < 0 || _currentPage >= _currentPack.length) return;
     final tts = context.read<TtsProvider>();
+    if (tts.autoPlay) return;
     if (!tts.autoRead || !tts.voiceEnabled) return;
     unawaited(tts.speak(_currentPack[_currentPage].text));
+  }
+
+  void _maybeStartAutoPlay() {
+    if (!mounted || _autoPlayActive || _autoPlayPaused) return;
+    if (!_readyForAutoRead || _currentPack.isEmpty) return;
+    _tts ??= context.read<TtsProvider>();
+    final tts = _tts!;
+    if (!tts.autoPlay) return;
+    final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!routeCurrent) return;
+    _autoPlayActive = true;
+    final gen = ++_autoPlayGen;
+    unawaited(_runAutoPlay(gen));
+    setState(() {});
+  }
+
+  void _pauseAutoPlay({bool stopSpeech = true}) {
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoPlay && !_autoPlayActive) return;
+    _autoPlayPaused = true;
+    _autoPlayActive = false;
+    _autoPlayGen++;
+    if (stopSpeech) unawaited(tts.stop());
+    if (mounted) setState(() {});
+  }
+
+  void _resumeAutoPlay() {
+    _autoPlayPaused = false;
+    _maybeStartAutoPlay();
+  }
+
+  void _stopAutoPlay({bool stopSpeech = false}) {
+    _autoPlayActive = false;
+    _autoPlayGen++;
+    if (stopSpeech) {
+      final tts = _tts;
+      if (tts != null) unawaited(tts.stop());
+    }
+  }
+
+  Future<void> _runAutoPlay(int gen) async {
+    while (mounted && gen == _autoPlayGen && _autoPlayActive) {
+      final tts = _tts;
+      if (tts == null || !tts.autoPlay || _currentPack.isEmpty) break;
+      if (_currentPage < 0 || _currentPage >= _currentPack.length) break;
+      final text = _currentPack[_currentPage].text;
+      _prefetchVisibleVoice();
+      if (tts.voiceEnabled) {
+        await tts.speakAndWait(text);
+      } else {
+        await Future<void>.delayed(DeckAutoPlay.silentDwell(text));
+      }
+      if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+      await Future<void>.delayed(DeckAutoPlay.pauseAfterSpeech);
+      if (!mounted || gen != _autoPlayGen || !_autoPlayActive) return;
+      final next = DeckAutoPlay.nextIndex(
+        current: _currentPage,
+        length: _currentPack.length,
+        loop: tts.loopDeck,
+      );
+      if (next == null) {
+        _autoPlayActive = false;
+        _autoPlayPaused = true;
+        if (mounted) setState(() {});
+        return;
+      }
+      if (!_pageController.hasClients) return;
+      _autoPlayAdvancing = true;
+      try {
+        if (!mounted) return;
+        if (ReduceMotion.of(context)) {
+          _pageController.jumpToPage(next);
+        } else {
+          await _pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      } finally {
+        _autoPlayAdvancing = false;
+      }
+    }
   }
 
   void _prefetchVisibleVoice() {
@@ -360,6 +485,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onCategoryChanged(AffirmationCategory? category) async {
     // Cancel any pending auto-read so the previous pack's text doesn't speak.
     _autoReadDebounce?.cancel();
+    _stopAutoPlay(stopSpeech: true);
     setState(() => _readyForAutoRead = false);
     final seed = DateTime.now().millisecondsSinceEpoch;
     final pack = await _affirmationsService.getRandomPack(
@@ -380,6 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _scheduleDeckSnap();
       _prefetchVisibleVoice();
       _speakCurrentIfAutoRead();
+      if (!_autoPlayPaused) _maybeStartAutoPlay();
     });
   }
 
@@ -390,11 +517,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _pageIndex.value = index;
     _prefetchVisibleVoice();
 
+    if (!_autoPlayAdvancing) {
+      _pauseAutoPlay();
+    }
+
     // Always cancel any pending auto-read; fast swipes coalesce to last page.
     _autoReadDebounce?.cancel();
 
     if (!_readyForAutoRead || _currentPack.isEmpty) return;
     final tts = context.read<TtsProvider>();
+    if (tts.autoPlay) return;
     if (!tts.autoRead || !tts.voiceEnabled) return;
 
     // Speak only after the card has fully snapped onto the page.
@@ -418,6 +550,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted || !_readyForAutoRead) return;
     if (index < 0 || index >= _currentPack.length) return;
     final tts = context.read<TtsProvider>();
+    if (tts.autoPlay) return;
     if (!tts.autoRead || !tts.voiceEnabled) return;
     unawaited(tts.speak(_currentPack[index].text));
   }
@@ -954,32 +1087,40 @@ class _HomeScreenState extends State<HomeScreen> {
                                                           _scheduleDeckSnap(),
                                                       onPointerCancel: (_) =>
                                                           _scheduleDeckSnap(),
-                                                      child: PageView.builder(
-                                                        controller:
-                                                            _pageController,
-                                                        pageSnapping: true,
-                                                        physics:
-                                                            const PageScrollPhysics(
-                                                          parent:
-                                                              ClampingScrollPhysics(),
-                                                        ),
-                                                        itemCount:
-                                                            _currentPack.length,
-                                                        onPageChanged:
-                                                            _onPageChanged,
-                                                        itemBuilder:
-                                                            (context, index) {
-                                                          return AffirmationCard(
-                                                            affirmation:
-                                                                _currentPack[
-                                                                    index],
-                                                            textBacklightEnabled:
-                                                                textBacklight,
-                                                            shareSubtitle:
-                                                                _selectedCategory
-                                                                    ?.displayName,
-                                                          );
+                                                      child: Listener(
+                                                        onPointerDown: (_) {
+                                                          if (_autoPlayActive) {
+                                                            _pauseAutoPlay();
+                                                          }
                                                         },
+                                                        child: PageView.builder(
+                                                          controller:
+                                                              _pageController,
+                                                          pageSnapping: true,
+                                                          physics:
+                                                              const PageScrollPhysics(
+                                                            parent:
+                                                                ClampingScrollPhysics(),
+                                                          ),
+                                                          itemCount:
+                                                              _currentPack
+                                                                  .length,
+                                                          onPageChanged:
+                                                              _onPageChanged,
+                                                          itemBuilder:
+                                                              (context, index) {
+                                                            return AffirmationCard(
+                                                              affirmation:
+                                                                  _currentPack[
+                                                                      index],
+                                                              textBacklightEnabled:
+                                                                  textBacklight,
+                                                              shareSubtitle:
+                                                                  _selectedCategory
+                                                                      ?.displayName,
+                                                            );
+                                                          },
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
@@ -1028,6 +1169,41 @@ class _HomeScreenState extends State<HomeScreen> {
                                             },
                                           ),
                                         ),
+                                        if (context.select<TtsProvider, bool>(
+                                            (t) => t.autoPlay)) ...[
+                                          const SizedBox(height: AppSpacing.sm),
+                                          Center(
+                                            child: TextButton.icon(
+                                              onPressed: () {
+                                                HapticsService.feedback(
+                                                    FeedbackType.selection);
+                                                if (_autoPlayActive) {
+                                                  _pauseAutoPlay();
+                                                } else {
+                                                  _resumeAutoPlay();
+                                                }
+                                              },
+                                              icon: Icon(
+                                                _autoPlayActive
+                                                    ? Icons.pause_rounded
+                                                    : Icons.play_arrow_rounded,
+                                                color: needsReadabilityScrim
+                                                    ? Colors.white
+                                                    : colorScheme.primary,
+                                              ),
+                                              label: Text(
+                                                _autoPlayActive
+                                                    ? 'Pause Auto-Play'
+                                                    : 'Resume Auto-Play',
+                                                style: TextStyle(
+                                                  color: needsReadabilityScrim
+                                                      ? Colors.white
+                                                      : colorScheme.primary,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
 
                                         // ── 4. Session actions, high contrast ─
                                         if (!_zenMode) ...[

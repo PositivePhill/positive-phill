@@ -15,6 +15,8 @@ class TtsProvider with ChangeNotifier {
   double _speechRate = calmSpeechRateDefault;
   double _pitch = 1.0;
   bool _autoRead = false;
+  bool _autoPlay = false;
+  bool _loopDeck = false;
   String? _selectedVoiceName;
   String? _selectedVoiceLocale;
   String? _autoVoiceName;
@@ -38,11 +40,14 @@ class TtsProvider with ChangeNotifier {
   /// utterance are ignored when a newer one has already been armed.
   int _playingCommittedEpoch = 0;
   Timer? _speakWatchdog;
+  bool _disposed = false;
 
   bool get voiceEnabled => _voiceEnabled;
   double get speechRate => _speechRate;
   double get pitch => _pitch;
   bool get autoRead => _autoRead;
+  bool get autoPlay => _autoPlay;
+  bool get loopDeck => _loopDeck;
   String? get selectedVoiceName => _selectedVoiceName;
 
   /// What Settings should show: a saved choice, an auto natural voice, or default.
@@ -89,7 +94,7 @@ class TtsProvider with ChangeNotifier {
     _speakWatchdog = null;
     _isSpeaking = false;
     _currentText = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   void _armSpeakWatchdog(String text) {
@@ -111,6 +116,8 @@ class TtsProvider with ChangeNotifier {
     _speechRate = await _storage.getTtsSpeechRate();
     _pitch = await _storage.getTtsPitch();
     _autoRead = await _storage.getTtsAutoRead();
+    _autoPlay = await _storage.getTtsAutoPlay();
+    _loopDeck = await _storage.getTtsLoop();
     _selectedVoiceName = await _storage.getTtsVoiceName();
     notifyListeners();
   }
@@ -242,6 +249,7 @@ class TtsProvider with ChangeNotifier {
   }
 
   Future<void> stop() async {
+    if (_disposed) return;
     // Invalidate any in-flight speak() so its post-delay continuation aborts.
     _speakSeq++;
     _playbackEpoch++;
@@ -285,6 +293,43 @@ class TtsProvider with ChangeNotifier {
     await _storage.setTtsAutoRead(value);
   }
 
+  Future<void> setAutoPlay(bool value) async {
+    _autoPlay = value;
+    if (!value) {
+      _loopDeck = false;
+      await _storage.setTtsLoop(false);
+    }
+    notifyListeners();
+    await _storage.setTtsAutoPlay(value);
+  }
+
+  Future<void> setLoopDeck(bool value) async {
+    _loopDeck = value;
+    notifyListeners();
+    await _storage.setTtsLoop(value);
+  }
+
+  /// Speak [text] and wait until playback finishes or is stopped.
+  Future<void> speakAndWait(String text) async {
+    if (!_voiceEnabled || text.trim().isEmpty) return;
+    await speak(text);
+    if (!_isSpeaking) return;
+    final done = Completer<void>();
+    void listener() {
+      if (!_isSpeaking && !done.isCompleted) done.complete();
+    }
+
+    addListener(listener);
+    if (!_isSpeaking) {
+      removeListener(listener);
+      return;
+    }
+    try {
+      await done.future.timeout(const Duration(seconds: 24));
+    } catch (_) {}
+    removeListener(listener);
+  }
+
   Future<void> setVoice(String name, String locale) async {
     _selectedVoiceName = name;
     _selectedVoiceLocale = locale;
@@ -317,7 +362,14 @@ class TtsProvider with ChangeNotifier {
   }
 
   @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
   void dispose() {
+    _disposed = true;
     _speakWatchdog?.cancel();
     if (!kIsWeb) {
       _tts.stop();

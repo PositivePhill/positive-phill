@@ -33,6 +33,13 @@ class AppSpacing {
   static const EdgeInsets verticalXl = EdgeInsets.symmetric(vertical: xl);
 }
 
+/// Centered content lane used by Home and Daily Session.
+double appContentLane(double width) {
+  if (width < 600) return width;
+  if (width < 1024) return 560;
+  return 620;
+}
+
 /// Border radius constants for consistent rounded corners
 class AppRadius {
   static const double sm = 10.0;
@@ -184,6 +191,20 @@ ThemeData get lightTheme => ThemeData(
         inversePrimary: LightModeColors.lightInversePrimary,
       ),
       brightness: Brightness.light,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      switchTheme: SwitchThemeData(
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.focused)) {
+            return LightModeColors.lightPrimary.withValues(alpha: 0.10);
+          }
+          return Colors.transparent;
+        }),
+        splashRadius: 0,
+      ),
       scaffoldBackgroundColor: LightModeColors.lightBackground,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -229,6 +250,20 @@ ThemeData get darkTheme => ThemeData(
         inversePrimary: DarkModeColors.darkInversePrimary,
       ),
       brightness: Brightness.dark,
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      switchTheme: SwitchThemeData(
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.focused)) {
+            return DarkModeColors.darkPrimary.withValues(alpha: 0.12);
+          }
+          return Colors.transparent;
+        }),
+        splashRadius: 0,
+      ),
       scaffoldBackgroundColor: DarkModeColors.darkSurface,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
