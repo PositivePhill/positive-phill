@@ -49,7 +49,7 @@ _flutter.buildConfig = {"engineRevision":"5d531788691ec3404cac0cee66ead4007b1773
     window.dispatchEvent(new Event('pp-bootstrap-failed'));
     throw new Error('Positive Phill bootstrap: ' + message);
   }
-  var build = "3026493132" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */;
+  var build = "1699736193" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */;
   if (typeof build !== 'string' || !/^[0-9]+$/.test(build)) {
     fail('missing build token');
   }
@@ -66,6 +66,6 @@ _flutter.buildConfig = {"engineRevision":"5d531788691ec3404cac0cee66ead4007b1773
 })();
 _flutter.loader.load({
   serviceWorkerSettings: {
-    serviceWorkerVersion: "3026493132" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */
+    serviceWorkerVersion: "1699736193" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */
   }
 });
