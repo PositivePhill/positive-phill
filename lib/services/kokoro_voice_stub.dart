@@ -8,5 +8,7 @@ class KokoroVoice {
 
   static Future<void> speak(String text) async {}
 
+  static Future<void> prefetch(String text) async {}
+
   static void stop() {}
 }

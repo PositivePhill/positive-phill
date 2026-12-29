@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:positive_phill/models/affirmation.dart';
@@ -47,6 +49,18 @@ class _AffirmationCardState extends State<AffirmationCard>
     _scaleAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOut),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<TtsProvider>().prefetch(widget.affirmation.text));
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant AffirmationCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.affirmation.text != widget.affirmation.text) {
+      unawaited(context.read<TtsProvider>().prefetch(widget.affirmation.text));
+    }
   }
 
   @override

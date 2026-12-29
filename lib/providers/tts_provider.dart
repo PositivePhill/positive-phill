@@ -200,16 +200,25 @@ class TtsProvider with ChangeNotifier {
       KokoroVoice.stop();
       // New utterance arms a fresh playback epoch after the engine stops.
       _playbackEpoch++;
-      // Keep this short so a swipe still counts as a user gesture on web.
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      final useKokoro =
+          StorageService.kokoroEnabled.value && KokoroVoice.supported;
+      // speechSynthesis needs a brief moment after cancel() before a new
+      // speak() will start. Kokoro playback does not use that engine.
+      if (!useKokoro) {
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+      }
       // Bail out if a newer speak() request has already superseded this one.
       if (mySeq != _speakSeq) return;
       _committedPlaybackEpoch = _playbackEpoch;
       _currentText = text;
       _isSpeaking = true;
       notifyListeners();
-      _armSpeakWatchdog(text);
-      if (StorageService.kokoroEnabled.value && KokoroVoice.supported) {
+      // Kokoro synthesis can take several seconds before audio starts.
+      // The speechSynthesis watchdog would clear the speaking state too soon.
+      if (!useKokoro) {
+        _armSpeakWatchdog(text);
+      }
+      if (useKokoro) {
         try {
           await KokoroVoice.speak(text.trim());
         } catch (e) {
@@ -295,6 +304,12 @@ class TtsProvider with ChangeNotifier {
     await _storage.setTtsVoiceName(null);
     await _resolveSavedVoiceLocale();
     notifyListeners();
+  }
+
+  Future<void> prefetch(String text) async {
+    if (!_voiceEnabled || text.trim().isEmpty) return;
+    if (!(StorageService.kokoroEnabled.value && KokoroVoice.supported)) return;
+    await KokoroVoice.prefetch(text.trim());
   }
 
   Future<void> preview() async {
