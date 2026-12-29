@@ -38,23 +38,12 @@ async function loadModel() {
       "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js"
     );
     const KokoroTTS = mod.KokoroTTS;
-    const devices = [];
-    if (self.navigator && self.navigator.gpu) devices.push("webgpu");
-    devices.push("wasm");
-    let lastErr = null;
-    for (const device of devices) {
-      try {
-        tts = await KokoroTTS.from_pretrained(
-          "onnx-community/Kokoro-82M-v1.0-ONNX",
-          { dtype: "q8", device: device }
-        );
-        return;
-      } catch (err) {
-        lastErr = err;
-        tts = null;
-      }
-    }
-    throw lastErr || new Error("Kokoro failed to load");
+    // Stay on WASM. WebGPU is optional and this quantized model is already
+    // shipped for WASM; a missing GPU adapter must not block the voice.
+    tts = await KokoroTTS.from_pretrained(
+      "onnx-community/Kokoro-82M-v1.0-ONNX",
+      { dtype: "q8", device: "wasm" }
+    );
   })();
   try {
     await loading;
