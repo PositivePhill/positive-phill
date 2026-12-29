@@ -6,6 +6,7 @@ import 'package:positive_phill/services/affirmation_share_export_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
+import 'package:positive_phill/widgets/share_card_canvas.dart';
 import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams;
 
 Future<void> showAffirmationShareSheet({
@@ -28,10 +29,27 @@ Future<void> showAffirmationShareSheet({
               Padding(
                 padding: AppSpacing.horizontalLg,
                 child: Text(
-                  'Share affirmation',
+                  'Share this line',
                   style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: SizedBox(
+                  width: 216,
+                  height: 270,
+                  child: FittedBox(
+                    child: SizedBox(
+                      width: 360,
+                      height: 450,
+                      child: ShareCardCanvas(
+                        affirmation: affirmation,
+                        categoryLabel: categoryLabel,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -89,8 +107,8 @@ Future<void> showAffirmationShareSheet({
               ),
               ListTile(
                 leading: const Icon(Icons.image_outlined),
-                title: const Text('Export / share image'),
-                subtitle: const Text('PNG card (best effort on web)'),
+                title: const Text('Share card'),
+                subtitle: const Text('A quiet image for messages and stories'),
                 onTap: () async {
                   HapticsService.feedback(FeedbackType.selection);
                   Navigator.pop(ctx);

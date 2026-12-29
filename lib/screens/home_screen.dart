@@ -1172,7 +1172,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                 textBacklight,
                                                             shareSubtitle:
                                                                 _selectedCategory
-                                                                    ?.displayName,
+                                                                        ?.displayName ??
+                                                                    (_currentPack[index]
+                                                                            .categories
+                                                                            .isNotEmpty
+                                                                        ? _currentPack[index]
+                                                                            .categories
+                                                                            .first
+                                                                            .displayName
+                                                                        : null),
                                                             onSpeakWillStart:
                                                                 _onManualSpeakWillStart,
                                                             onSpeakStopped:

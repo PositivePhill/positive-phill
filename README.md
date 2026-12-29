@@ -60,7 +60,7 @@ The type pairing matches the landing page: **Fraunces** for quiet headings, **Ou
 - **Mood check-in** that suggests a matching category for the day’s pack
 - **Today’s energy** card with a stable line and lucky focus for the day
 - **Today's glance**: a quiet card for the day's line, plus an Android home-screen widget and a web shortcut
-- **Favorites, share, and voice** on each card, including a shareable PNG. After Speak, Auto-Play continues when it is on, and Loop still applies
+- **Favorites, share, and voice** on each card, including a cream share card with the day's line. After Speak, Auto-Play continues when it is on, and Loop still applies
 - **Daily session**: pick a focus, take one breath, then walk five affirmations for +20 XP and streak credit, once per day
 - **Reset moment** with calm, hype, focus, healing, and confidence intents, an optional 1, 3, or 5 minute timer, and sanctuary ambient loops
 - **Gentle progress**: XP and levels, streaks, daily quests, and a monthly session calendar
