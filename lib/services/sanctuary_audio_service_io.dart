@@ -3,14 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:positive_phill/models/sanctuary_soundscape.dart';
 
 /// Wraps one [AudioPlayer] for looping ambient assets. Lazily instantiated.
-///
-/// Playback only starts via [play] (user gesture orchestrated by UI).
 class SanctuaryAudioService {
   AudioPlayer? _player;
 
   bool get hasPlayer => _player != null;
 
-  Future<void> play(SanctuarySoundscape sound, double volume) async {
+  Future<bool> play(SanctuarySoundscape sound, double volume) async {
     final v = volume.clamp(0.0, 1.0);
     try {
       _player ??= AudioPlayer();
@@ -19,14 +17,16 @@ class SanctuaryAudioService {
       await p.setReleaseMode(ReleaseMode.loop);
       await p.setVolume(v);
       await p.play(AssetSource(sound.assetPath));
+      return true;
     } catch (e, st) {
       debugPrint('SanctuaryAudioService.play failed: $e\n$st');
+      return false;
     }
   }
 
-  Future<void> playUrl(String url, double volume) async {}
+  Future<bool> playUrl(String url, double volume) async => false;
 
-  Future<void> playFile(String filePath, double volume) async {
+  Future<bool> playFile(String filePath, double volume) async {
     final v = volume.clamp(0.0, 1.0);
     try {
       _player ??= AudioPlayer();
@@ -35,8 +35,10 @@ class SanctuaryAudioService {
       await p.setReleaseMode(ReleaseMode.loop);
       await p.setVolume(v);
       await p.play(DeviceFileSource(filePath));
+      return true;
     } catch (e, st) {
       debugPrint('SanctuaryAudioService.playFile failed: $e\n$st');
+      return false;
     }
   }
 

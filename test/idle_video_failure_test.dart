@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
 import 'package:positive_phill/providers/quest_provider.dart';
+import 'package:positive_phill/providers/sanctuary_audio_provider.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/screens/home_screen.dart';
@@ -19,8 +20,10 @@ import 'helpers/test_harness.dart';
 // init fails asynchronously after its first frame: an idle-time failure.
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues(
-        {'board_video_preset': 'rain_window'});
+    SharedPreferences.setMockInitialValues({
+      'board_video_preset': 'rain_window',
+      'tts_auto_play': false,
+    });
     StorageService.reduceMotion.value = false;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -28,6 +31,7 @@ void main() {
         const MethodChannel('flutter_tts'), (_) async => null);
     messenger.setMockMessageHandler('plugins.flutter.io/google_mobile_ads',
         (_) async => const StandardMethodCodec().encodeSuccessEnvelope(null));
+    mockSanctuaryAudioChannels();
   });
 
   Widget home() => MultiProvider(
@@ -35,6 +39,8 @@ void main() {
           ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
           ChangeNotifierProvider<TtsProvider>(create: (_) => TtsProvider()),
           ChangeNotifierProvider<QuestProvider>(create: (_) => QuestProvider()),
+          ChangeNotifierProvider<SanctuaryAudioProvider>(
+              create: (_) => SanctuaryAudioProvider()),
         ],
         child: ReduceMotion(
           child: MaterialApp(

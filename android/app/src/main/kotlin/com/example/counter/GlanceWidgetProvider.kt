@@ -3,8 +3,10 @@ package com.mycompany.CounterApp
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.widget.RemoteViews
 import com.mycompany.CounterApp.R
 
@@ -17,6 +19,15 @@ class GlanceWidgetProvider : AppWidgetProvider() {
         for (id in appWidgetIds) {
             updateWidget(context, appWidgetManager, id)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        updateWidget(context, appWidgetManager, appWidgetId)
     }
 
     companion object {
@@ -51,7 +62,17 @@ class GlanceWidgetProvider : AppWidgetProvider() {
             val line = prefs.getString(KEY_LINE, null)
                 ?: "Open Positive Phill for today's line."
             val room = prefs.getString(KEY_ROOM, null) ?: "Positive Phill"
-            val views = RemoteViews(context.packageName, R.layout.glance_widget)
+            val options = manager.getAppWidgetOptions(id)
+            val category = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+            )
+            val layout = if (category == AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD) {
+                R.layout.glance_widget_keyguard
+            } else {
+                R.layout.glance_widget
+            }
+            val views = RemoteViews(context.packageName, layout)
             views.setTextViewText(R.id.glance_room, room)
             views.setTextViewText(R.id.glance_line, line)
 

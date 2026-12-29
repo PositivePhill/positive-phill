@@ -584,10 +584,10 @@ class StorageService {
   Future<bool> getTtsAutoPlay() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(_ttsAutoPlayKey) ?? false;
+      return prefs.getBool(_ttsAutoPlayKey) ?? true;
     } catch (e) {
       debugPrint('Failed to load tts auto play: $e');
-      return false;
+      return true;
     }
   }
 

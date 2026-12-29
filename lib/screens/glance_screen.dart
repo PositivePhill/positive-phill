@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:positive_phill/nav.dart';
+import 'package:positive_phill/providers/sanctuary_audio_provider.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/services/glance_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
@@ -24,6 +27,10 @@ class _GlanceScreenState extends State<GlanceScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<SanctuaryAudioProvider>().startOnLaunch());
+    });
     _load();
   }
 
@@ -133,6 +140,11 @@ class _GlanceScreenState extends State<GlanceScreen> {
                       FilledButton(
                         onPressed: () => context.go(AppRoutes.session),
                         child: const Text('Start Daily Session'),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      OutlinedButton(
+                        onPressed: () => context.push(AppRoutes.stay),
+                        child: const Text("Stay with this line"),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextButton(

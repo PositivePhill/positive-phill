@@ -8,6 +8,7 @@ import 'package:positive_phill/models/affirmation.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
 import 'package:positive_phill/models/daily_quests.dart';
 import 'package:positive_phill/providers/quest_provider.dart';
+import 'package:positive_phill/providers/sanctuary_audio_provider.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/screens/home_screen.dart';
@@ -60,7 +61,7 @@ class _Probe extends StatelessWidget {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'tts_auto_play': false});
     StorageService.reduceMotion.value = false;
     StorageService.boardVideoPreset.value = BoardVideoPreset.none;
     final messenger =
@@ -69,6 +70,7 @@ void main() {
         const MethodChannel('flutter_tts'), (_) async => null);
     messenger.setMockMessageHandler('plugins.flutter.io/google_mobile_ads',
         (_) async => const StandardMethodCodec().encodeSuccessEnvelope(null));
+    mockSanctuaryAudioChannels();
   });
 
   group('effective policy', () {
@@ -207,7 +209,10 @@ void main() {
 
   group('Home background video', () {
     Future<void> pumpHome(WidgetTester tester, String preset) async {
-      SharedPreferences.setMockInitialValues({'board_video_preset': preset});
+      SharedPreferences.setMockInitialValues({
+        'board_video_preset': preset,
+        'tts_auto_play': false,
+      });
       await tester.runAsync(StorageService.hydrateBoardVideoPresetOnLaunch);
       setLogicalSize(tester, 390, height: 1600);
       await tester.pumpWidget(_app(
@@ -216,6 +221,8 @@ void main() {
           ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
           ChangeNotifierProvider<TtsProvider>(create: (_) => TtsProvider()),
           ChangeNotifierProvider<QuestProvider>(create: (_) => QuestProvider()),
+          ChangeNotifierProvider<SanctuaryAudioProvider>(
+              create: (_) => SanctuaryAudioProvider()),
         ],
       ));
     }

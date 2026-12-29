@@ -49,6 +49,28 @@ ThemeData testTheme(Brightness brightness, {AccentPreset accent = AccentPreset.l
   );
 }
 
+/// Lets sanctuary playback fail quietly when the audio plugin is absent.
+void mockSanctuaryAudioChannels() {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(
+    const MethodChannel('xyz.luan/audioplayers.global'),
+    (_) async => null,
+  );
+  messenger.setMockMethodCallHandler(
+    const MethodChannel('xyz.luan/audioplayers'),
+    (_) async => null,
+  );
+  messenger.setMockStreamHandler(
+    const EventChannel('xyz.luan/audioplayers.global/events'),
+    MockStreamHandler.inline(onListen: (arguments, events) {}),
+  );
+  messenger.setMockStreamHandler(
+    const EventChannel('xyz.luan/audioplayers/events'),
+    MockStreamHandler.inline(onListen: (arguments, events) {}),
+  );
+}
+
 /// Sizes the test view to [width] logical pixels at DPR 1.
 void setLogicalSize(WidgetTester tester, double width, {double height = 900}) {
   tester.view.devicePixelRatio = 1.0;
