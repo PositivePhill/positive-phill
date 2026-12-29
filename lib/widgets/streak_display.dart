@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 
 class StreakDisplay extends StatelessWidget {
@@ -21,7 +22,9 @@ class StreakDisplay extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
 
-    final gradAlpha = stressedBackdrop ? (isLight ? 0.72 : 0.42) : 0.28;
+    final glass = StorageService.panelOpacity.value;
+    final gradAlpha =
+        (glass * (stressedBackdrop ? 0.9 : 0.7)).clamp(0.18, 0.85);
     final borderAlpha = stressedBackdrop ? 0.38 : 0.2;
 
     final subtitleColor = stressedBackdrop

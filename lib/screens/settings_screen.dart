@@ -21,6 +21,8 @@ import 'package:positive_phill/providers/sanctuary_audio_provider.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/services/haptics_service.dart';
+import 'package:positive_phill/services/kokoro_voice.dart';
+import 'package:positive_phill/services/local_media_store.dart';
 import 'package:positive_phill/services/notifications_service.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
@@ -28,6 +30,7 @@ import 'package:positive_phill/widgets/accent_preset_sheet.dart';
 import 'package:positive_phill/widgets/background_style_sheet.dart';
 import 'package:positive_phill/widgets/board_room_background.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
+import 'package:positive_phill/widgets/home_panel.dart';
 import 'package:positive_phill/widgets/sanctuary_sounds_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -174,6 +177,115 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _editHomeTitle() async {
+    final controller = TextEditingController(
+      text: StorageService.homeTitle.value,
+    );
+    final next = await showDialog<String>(
+      context: context,
+      animationStyle: ReduceMotion.animationStyleOf(context),
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Home title'),
+          content: TextField(
+            controller: controller,
+            maxLength: 28,
+            decoration: const InputDecoration(
+              hintText: 'Positive Phill',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (next == null) return;
+    await _storage.setHomeTitle(next);
+  }
+
+  Future<void> _pickBackgroundVideo() async {
+    HapticsService.feedback(FeedbackType.selection);
+    try {
+      final picked = await ImagePicker().pickVideo(source: ImageSource.gallery);
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 12 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+          const SnackBar(
+              content: Text('Video is too large. Try a shorter clip.')),
+        );
+        return;
+      }
+      if (kIsWeb) {
+        await saveLocalMediaBytes(
+          kind: 'video',
+          bytes: bytes,
+          mime: 'video/mp4',
+        );
+        StorageService.customVideoWebUrl.value = await localMediaUrl('video');
+      } else {
+        final ext = picked.path.contains('.')
+            ? '.${picked.path.split('.').last}'
+            : '.mp4';
+        final saved = await saveLocalMedia(
+          kind: 'video',
+          sourcePath: picked.path,
+          extension: ext,
+        );
+        await _storage.setCustomVideoPath(saved);
+      }
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+          const SnackBar(content: Text('Board video updated')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+          SnackBar(content: Text('Could not set video: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _clearCustomVideo() async {
+    await _storage.setCustomVideoPath(null);
+    StorageService.customVideoWebUrl.value = null;
+    await clearLocalMedia('video');
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _downloadKokoro() async {
+    HapticsService.feedback(FeedbackType.selection);
+    ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+      const SnackBar(content: Text('Downloading the Kokoro voice…')),
+    );
+    final ok = await KokoroVoice.download();
+    if (!mounted) return;
+    if (ok) {
+      await _storage.setKokoroEnabled(true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+        const SnackBar(content: Text('Kokoro voice is ready')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showMotionAwareSnackBar(
+        const SnackBar(content: Text('Could not download the Kokoro voice')),
+      );
+    }
   }
 
   Future<void> _clearBackground() async {
@@ -431,17 +543,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _group(BuildContext context, List<Widget> children) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Material(
-        color: scheme.surface.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+      child: ValueListenableBuilder<double>(
+        valueListenable: StorageService.panelOpacity,
+        builder: (context, _, __) {
+          return Material(
+            color: glassFill(context, boost: 0.12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          );
+        },
       ),
     );
   }
@@ -477,6 +593,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: AppSpacing.md),
                   _group(context, [
                     _sectionHeader(context, 'Appearance'),
+                    ValueListenableBuilder<double>(
+                      valueListenable: StorageService.panelOpacity,
+                      builder: (context, opacity, _) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(
+                              leading: Icon(Icons.opacity,
+                                  color: colorScheme.primary),
+                              title: const Text('See-through panels'),
+                              subtitle: Text(
+                                opacity >= 0.98
+                                    ? 'Solid'
+                                    : 'Let the background show through',
+                              ),
+                            ),
+                            Padding(
+                              padding: AppSpacing.horizontalLg,
+                              child: Slider(
+                                value: opacity,
+                                min: 0.22,
+                                max: 1.0,
+                                onChanged: (value) {
+                                  StorageService().setPanelOpacity(value);
+                                },
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.title, color: colorScheme.primary),
+                      title: const Text('Home title'),
+                      subtitle: ValueListenableBuilder<String>(
+                        valueListenable: StorageService.homeTitle,
+                        builder: (context, title, _) => Text(title),
+                      ),
+                      trailing: const Icon(Icons.edit, size: 20),
+                      onTap: _editHomeTitle,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: ValueListenableBuilder<int?>(
+                        valueListenable: StorageService.homeTitleColor,
+                        builder: (context, selected, _) {
+                          const colors = <int?>[
+                            null,
+                            0xFFFFFFFF,
+                            0xFFFFF8F1,
+                            0xFF6F5CFF,
+                            0xFF1FB8AE,
+                            0xFFFF9F6B,
+                            0xFF1A1730,
+                          ];
+                          return Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final value in colors)
+                                GestureDetector(
+                                  onTap: () =>
+                                      _storage.setHomeTitleColor(value),
+                                  child: CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: value == null
+                                        ? colorScheme.surfaceContainerHighest
+                                        : Color(value),
+                                    child: selected == value
+                                        ? Icon(
+                                            Icons.check,
+                                            size: 16,
+                                            color: value == 0xFFFFFFFF ||
+                                                    value == 0xFFFFF8F1
+                                                ? Colors.black
+                                                : Colors.white,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
                     SwitchListTile(
                       title: const Text('Text Backlight'),
                       subtitle: const Text(
@@ -599,6 +799,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : null,
                       onTap: _pickBackgroundImage,
                     ),
+                    ListTile(
+                      leading: Icon(Icons.video_library_outlined,
+                          color: colorScheme.primary),
+                      title: const Text('Board video'),
+                      subtitle: const Text('Upload your own looping video'),
+                      trailing: (StorageService.customVideoPath.value != null ||
+                              StorageService.customVideoWebUrl.value != null)
+                          ? IconButton(
+                              icon:
+                                  Icon(Icons.close, color: colorScheme.primary),
+                              onPressed: _clearCustomVideo,
+                            )
+                          : null,
+                      onTap: _pickBackgroundVideo,
+                    ),
                     if (_customBgPath != null || _customBgWeb != null)
                       ListTile(
                         leading: Icon(Icons.center_focus_strong,
@@ -702,13 +917,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ListTile(
                         leading: Icon(Icons.mic, color: colorScheme.primary),
                         title: const Text('Voice'),
-                        subtitle:
-                            Text(tts.selectedVoiceName ?? 'System default'),
+                        subtitle: Text(tts.voiceSubtitle),
                         trailing: const Icon(Icons.chevron_right, size: 20),
                         onTap: tts.voiceEnabled
                             ? () => _showVoicePickerSheet(context, tts)
                             : null,
                       ),
+                    ListTile(
+                      leading:
+                          Icon(Icons.auto_awesome, color: colorScheme.primary),
+                      title: const Text('Kokoro voice'),
+                      subtitle: Text(
+                        KokoroVoice.supported
+                            ? 'Download once, about 115 MB. Speech then stays on this device.'
+                            : 'Available in the web app. This device uses its best installed voice.',
+                      ),
+                      onTap: KokoroVoice.supported ? _downloadKokoro : null,
+                    ),
                     ListTile(
                       leading: Icon(Icons.play_circle_outline,
                           color: colorScheme.primary),

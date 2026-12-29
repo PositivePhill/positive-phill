@@ -28,6 +28,34 @@ class StorageService {
   static const String _backgroundGradientPresetKey = 'bg_gradient_preset';
   static const String _boardVideoPresetKey = 'board_video_preset';
   static const String _reduceMotionKey = 'reduce_motion';
+  static const String _panelOpacityKey = 'panel_opacity';
+  static const String _hiddenHomePanelsKey = 'hidden_home_panels';
+
+  /// Default see-through fill. 1.0 is solid.
+  static const double defaultPanelOpacity = 0.46;
+
+  static final ValueNotifier<double> panelOpacity =
+      ValueNotifier<double>(defaultPanelOpacity);
+
+  static final ValueNotifier<Set<String>> hiddenHomePanels =
+      ValueNotifier<Set<String>>(<String>{});
+
+  static const String defaultHomeTitle = 'Positive Phill';
+  static final ValueNotifier<String> homeTitle =
+      ValueNotifier<String>(defaultHomeTitle);
+  static final ValueNotifier<int?> homeTitleColor = ValueNotifier<int?>(null);
+
+  static final ValueNotifier<String?> customVideoPath =
+      ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> customVideoWebUrl =
+      ValueNotifier<String?>(null);
+
+  static final ValueNotifier<String?> customMusicPath =
+      ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> customMusicWebUrl =
+      ValueNotifier<String?>(null);
+
+  static final ValueNotifier<bool> kokoroEnabled = ValueNotifier<bool>(false);
 
   /// Last chosen ambient loop id (`SanctuarySoundscape.storageId`).
   /// Playing state is not persisted.
@@ -36,11 +64,16 @@ class StorageService {
   /// Ambience volume clamped 0–1 when stored.
   static const String sanctuaryVolume = 'sanctuary_volume';
 
-  static final ValueNotifier<String?> customBackgroundPath = ValueNotifier<String?>(null);
-  static final ValueNotifier<String?> customBackgroundWeb = ValueNotifier<String?>(null);
-  static final ValueNotifier<Alignment> customBackgroundAlignment = ValueNotifier<Alignment>(Alignment.center);
-  static final ValueNotifier<bool> textBacklightEnabled = ValueNotifier<bool>(true);
-  static final ValueNotifier<BackgroundGradientPreset> backgroundGradientPreset =
+  static final ValueNotifier<String?> customBackgroundPath =
+      ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> customBackgroundWeb =
+      ValueNotifier<String?>(null);
+  static final ValueNotifier<Alignment> customBackgroundAlignment =
+      ValueNotifier<Alignment>(Alignment.center);
+  static final ValueNotifier<bool> textBacklightEnabled =
+      ValueNotifier<bool>(true);
+  static final ValueNotifier<BackgroundGradientPreset>
+      backgroundGradientPreset =
       ValueNotifier<BackgroundGradientPreset>(BackgroundGradientPreset.none);
 
   static final ValueNotifier<BoardVideoPreset> boardVideoPreset =
@@ -102,8 +135,9 @@ class StorageService {
   ) async {
     if (prefs.containsKey(_boardVideoPresetKey)) return;
     final returning = _installMarkerKeys.any(prefs.containsKey);
-    final preset =
-        returning ? BoardVideoPreset.none : BoardVideoPreset.freshInstallDefault;
+    final preset = returning
+        ? BoardVideoPreset.none
+        : BoardVideoPreset.freshInstallDefault;
     await prefs.setString(_boardVideoPresetKey, preset.storageId);
     if (kDebugMode) {
       debugPrint(
@@ -117,6 +151,73 @@ class StorageService {
   /// mounts background video for a user who turned motion off.
   static Future<void> hydrateReduceMotionOnLaunch() async {
     await StorageService().getReduceMotion();
+  }
+
+  static Future<void> hydratePanelLookOnLaunch() async {
+    final storage = StorageService();
+    await storage.getPanelOpacity();
+    await storage.getHiddenHomePanels();
+    await storage.getHomeTitle();
+    await storage.getHomeTitleColor();
+    await storage.getCustomVideoPath();
+    await storage.getCustomMusicPath();
+    await storage.getKokoroEnabled();
+  }
+
+  Future<double> getPanelOpacity() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final value = prefs.getDouble(_panelOpacityKey) ?? defaultPanelOpacity;
+      panelOpacity.value = value.clamp(0.22, 1.0);
+      return panelOpacity.value;
+    } catch (e) {
+      debugPrint('Failed to load panel_opacity: $e');
+      return panelOpacity.value;
+    }
+  }
+
+  Future<void> setPanelOpacity(double value) async {
+    final clamped = value.clamp(0.22, 1.0);
+    panelOpacity.value = clamped;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_panelOpacityKey, clamped);
+    } catch (e) {
+      debugPrint('Failed to save panel_opacity: $e');
+    }
+  }
+
+  Future<Set<String>> getHiddenHomePanels() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_hiddenHomePanelsKey) ?? const <String>[];
+      hiddenHomePanels.value = raw.toSet();
+      return hiddenHomePanels.value;
+    } catch (e) {
+      debugPrint('Failed to load hidden_home_panels: $e');
+      return hiddenHomePanels.value;
+    }
+  }
+
+  Future<void> hideHomePanel(String id) async {
+    final next = {...hiddenHomePanels.value, id};
+    hiddenHomePanels.value = next;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_hiddenHomePanelsKey, next.toList());
+    } catch (e) {
+      debugPrint('Failed to save hidden_home_panels: $e');
+    }
+  }
+
+  Future<void> restoreHomePanels() async {
+    hiddenHomePanels.value = <String>{};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_hiddenHomePanelsKey);
+    } catch (e) {
+      debugPrint('Failed to clear hidden_home_panels: $e');
+    }
   }
 
   Future<bool> getReduceMotion() async {
@@ -145,11 +246,11 @@ class StorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonString = prefs.getString(_userProgressKey);
-      
+
       if (jsonString == null) {
         return const UserProgress();
       }
-      
+
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
       return UserProgress.fromJson(json);
     } catch (e) {
@@ -293,7 +394,8 @@ class StorageService {
     }
   }
 
-  Future<void> setBackgroundGradientPreset(BackgroundGradientPreset preset) async {
+  Future<void> setBackgroundGradientPreset(
+      BackgroundGradientPreset preset) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_backgroundGradientPresetKey, preset.storageName);
@@ -634,6 +736,122 @@ class StorageService {
       await prefs.setDouble(sanctuaryVolume, value.clamp(0.0, 1.0));
     } catch (e) {
       debugPrint('Failed to save sanctuary_volume: $e');
+    }
+  }
+
+  Future<void> getHomeTitle() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('home_title')?.trim();
+      homeTitle.value = (raw == null || raw.isEmpty) ? defaultHomeTitle : raw;
+    } catch (e) {
+      debugPrint('Failed to load home_title: $e');
+    }
+  }
+
+  Future<void> setHomeTitle(String value) async {
+    final trimmed = value.trim();
+    final next = trimmed.isEmpty
+        ? defaultHomeTitle
+        : (trimmed.length > 28 ? trimmed.substring(0, 28) : trimmed);
+    homeTitle.value = next;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (next == defaultHomeTitle) {
+        await prefs.remove('home_title');
+      } else {
+        await prefs.setString('home_title', next);
+      }
+    } catch (e) {
+      debugPrint('Failed to save home_title: $e');
+    }
+  }
+
+  Future<void> getHomeTitleColor() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      homeTitleColor.value = prefs.getInt('home_title_color');
+    } catch (e) {
+      debugPrint('Failed to load home_title_color: $e');
+    }
+  }
+
+  Future<void> setHomeTitleColor(int? value) async {
+    homeTitleColor.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == null) {
+        await prefs.remove('home_title_color');
+      } else {
+        await prefs.setInt('home_title_color', value);
+      }
+    } catch (e) {
+      debugPrint('Failed to save home_title_color: $e');
+    }
+  }
+
+  Future<void> getCustomVideoPath() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      customVideoPath.value = prefs.getString('custom_video_path');
+    } catch (e) {
+      debugPrint('Failed to load custom_video_path: $e');
+    }
+  }
+
+  Future<void> setCustomVideoPath(String? value) async {
+    customVideoPath.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == null || value.isEmpty) {
+        await prefs.remove('custom_video_path');
+      } else {
+        await prefs.setString('custom_video_path', value);
+      }
+    } catch (e) {
+      debugPrint('Failed to save custom_video_path: $e');
+    }
+  }
+
+  Future<void> getCustomMusicPath() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      customMusicPath.value = prefs.getString('custom_music_path');
+    } catch (e) {
+      debugPrint('Failed to load custom_music_path: $e');
+    }
+  }
+
+  Future<void> setCustomMusicPath(String? value) async {
+    customMusicPath.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == null || value.isEmpty) {
+        await prefs.remove('custom_music_path');
+      } else {
+        await prefs.setString('custom_music_path', value);
+      }
+    } catch (e) {
+      debugPrint('Failed to save custom_music_path: $e');
+    }
+  }
+
+  Future<void> getKokoroEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      kokoroEnabled.value = prefs.getBool('kokoro_enabled') ?? false;
+    } catch (e) {
+      debugPrint('Failed to load kokoro_enabled: $e');
+    }
+  }
+
+  Future<void> setKokoroEnabled(bool value) async {
+    kokoroEnabled.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('kokoro_enabled', value);
+    } catch (e) {
+      debugPrint('Failed to save kokoro_enabled: $e');
     }
   }
 

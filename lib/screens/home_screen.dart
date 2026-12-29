@@ -31,7 +31,9 @@ import 'package:positive_phill/widgets/sos_entry_card.dart';
 import 'package:positive_phill/widgets/streak_heatmap.dart';
 import 'package:positive_phill/widgets/xp_progress_bar.dart';
 import 'package:positive_phill/widgets/board_video_background.dart';
+import 'package:positive_phill/widgets/custom_loop_video.dart';
 import 'package:positive_phill/widgets/board_video_poster.dart';
+import 'package:positive_phill/widgets/home_panel.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
 /// Text shadows for Home labels on photo/video/scrimmed backdrops (and the
@@ -459,6 +461,10 @@ class _HomeScreenState extends State<HomeScreen> {
               animation: Listenable.merge([
                 StorageService.customBackgroundPath,
                 StorageService.customBackgroundWeb,
+                StorageService.customVideoPath,
+                StorageService.customVideoWebUrl,
+                StorageService.homeTitle,
+                StorageService.homeTitleColor,
                 StorageService.customBackgroundAlignment,
                 StorageService.textBacklightEnabled,
                 StorageService.backgroundGradientPreset,
@@ -504,7 +510,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   }
                 }
 
-                if (!hasCustomBg && videoChosen) {
+                final customVideo = kIsWeb
+                    ? StorageService.customVideoWebUrl.value
+                    : StorageService.customVideoPath.value;
+                final hasCustomVideo =
+                    customVideo != null && customVideo.isNotEmpty;
+                if (hasCustomVideo) {
+                  bgWidget = const ColoredBox(color: Color(0xFF1A1730));
+                  hasCustomBg = true;
+                } else if (!hasCustomBg && videoChosen) {
                   bgWidget = BoardVideoPoster(preset: videoPreset);
                 } else if (!hasCustomBg) {
                   final g =
@@ -536,7 +550,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 return Stack(
                   children: [
                     Positioned.fill(child: bgWidget),
-                    if (videoChosen &&
+                    if (hasCustomVideo && routeCurrent && !reduceMotion)
+                      Positioned.fill(
+                        child: CustomLoopVideo(path: customVideo),
+                      )
+                    else if (videoChosen &&
                         routeCurrent &&
                         !reduceMotion &&
                         !_videoUnavailableThisSession.contains(videoPreset))
@@ -588,7 +606,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   fit: BoxFit.scaleDown,
                                                   alignment: Alignment.center,
                                                   child: Text(
-                                                    'Positive Phill',
+                                                    StorageService
+                                                        .homeTitle.value,
                                                     maxLines: 1,
                                                     softWrap: false,
                                                     overflow:
@@ -596,8 +615,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     style: textTheme
                                                         .headlineMedium
                                                         ?.copyWith(
-                                                      color:
-                                                          needsReadabilityScrim
+                                                      color: StorageService
+                                                                  .homeTitleColor
+                                                                  .value !=
+                                                              null
+                                                          ? Color(StorageService
+                                                              .homeTitleColor
+                                                              .value!)
+                                                          : needsReadabilityScrim
                                                               ? Colors.white
                                                                   .withValues(
                                                                       alpha:
@@ -733,32 +758,47 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                         // ── 2. Daily theme, kept quiet ──────
                                         const SizedBox(height: AppSpacing.md),
-                                        Container(
-                                          width: double.infinity,
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 12, horizontal: 16),
-                                          decoration: BoxDecoration(
-                                            color: colorScheme.surface
-                                                .withValues(alpha: 0.72),
-                                            borderRadius: BorderRadius.circular(
-                                                AppRadius.lg),
-                                          ),
-                                          child: AnimatedSwitcher(
-                                            duration: ReduceMotion.of(context)
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 300),
-                                            child: Text(
-                                              key: ValueKey(_dailyTheme),
-                                              _dailyTheme,
-                                              textAlign: TextAlign.center,
-                                              style: textTheme.titleMedium
-                                                  ?.copyWith(
-                                                color: colorScheme.onSurface,
-                                                fontStyle: FontStyle.italic,
-                                                height: 1.35,
-                                              ),
-                                            ),
+                                        HomePanel(
+                                          id: 'theme',
+                                          child: ValueListenableBuilder<double>(
+                                            valueListenable:
+                                                StorageService.panelOpacity,
+                                            builder: (context, _, __) {
+                                              return Container(
+                                                width: double.infinity,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 12,
+                                                        horizontal: 16),
+                                                decoration: BoxDecoration(
+                                                  color: glassFill(context),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppRadius.lg),
+                                                ),
+                                                child: AnimatedSwitcher(
+                                                  duration:
+                                                      ReduceMotion.of(context)
+                                                          ? Duration.zero
+                                                          : const Duration(
+                                                              milliseconds:
+                                                                  300),
+                                                  child: Text(
+                                                    key: ValueKey(_dailyTheme),
+                                                    _dailyTheme,
+                                                    textAlign: TextAlign.center,
+                                                    style: textTheme.titleMedium
+                                                        ?.copyWith(
+                                                      color:
+                                                          colorScheme.onSurface,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                      height: 1.35,
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
                                           ),
                                         ),
 
@@ -928,39 +968,60 @@ class _HomeScreenState extends State<HomeScreen> {
                                         // ── 5. Mood and energy, below the deck ─
                                         if (!_zenMode) ...[
                                           const SizedBox(height: AppSpacing.lg),
-                                          MoodBar(
-                                            selectedMood: _selectedMood,
-                                            onMoodSelected: _onMoodSelected,
-                                            textShadows: readabilityShadows,
-                                            sectionTitleColor:
-                                                lightBusyHeadingColor,
-                                            chipElevatedSurface:
-                                                needsReadabilityScrim,
+                                          HomePanel(
+                                            id: 'mood',
+                                            child: MoodBar(
+                                              selectedMood: _selectedMood,
+                                              onMoodSelected: _onMoodSelected,
+                                              textShadows: readabilityShadows,
+                                              sectionTitleColor:
+                                                  lightBusyHeadingColor,
+                                              chipElevatedSurface:
+                                                  needsReadabilityScrim,
+                                            ),
                                           ),
                                           const SizedBox(height: AppSpacing.md),
-                                          const DailyFortuneCard(),
+                                          const HomePanel(
+                                            id: 'energy',
+                                            child: DailyFortuneCard(),
+                                          ),
                                         ],
 
                                         // ── 6. Progress, quests, calendar ──
                                         if (!_zenMode) ...[
                                           const SizedBox(height: AppSpacing.lg),
-                                          XpProgressBar(
-                                              progress: userProvider.progress),
-                                          const SizedBox(height: AppSpacing.md),
-                                          Center(
-                                            child: StreakDisplay(
-                                              streak:
-                                                  userProvider.progress.streak,
-                                              textShadows: readabilityShadows,
-                                              stressedBackdrop:
-                                                  needsReadabilityScrim,
+                                          HomePanel(
+                                            id: 'progress',
+                                            child: Column(
+                                              children: [
+                                                XpProgressBar(
+                                                    progress:
+                                                        userProvider.progress),
+                                                const SizedBox(
+                                                    height: AppSpacing.md),
+                                                StreakDisplay(
+                                                  streak: userProvider
+                                                      .progress.streak,
+                                                  textShadows:
+                                                      readabilityShadows,
+                                                  stressedBackdrop:
+                                                      needsReadabilityScrim,
+                                                ),
+                                              ],
                                             ),
                                           ),
                                           const SizedBox(height: AppSpacing.lg),
-                                          const DailyQuestCard(),
+                                          const HomePanel(
+                                            id: 'quests',
+                                            child: DailyQuestCard(),
+                                          ),
                                           const SizedBox(height: AppSpacing.lg),
-                                          StreakHeatmap(
-                                              completedDates: completedDates),
+                                          HomePanel(
+                                            id: 'calendar',
+                                            child: StreakHeatmap(
+                                                completedDates: completedDates),
+                                          ),
+                                          const RestoreHomePanelsButton(),
                                           const SizedBox(height: AppSpacing.lg),
                                         ] else ...[
                                           const SizedBox(height: AppSpacing.xl),

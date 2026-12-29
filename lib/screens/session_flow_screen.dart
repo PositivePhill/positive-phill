@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,8 @@ import 'package:positive_phill/quest_helper.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
 import 'package:positive_phill/services/ads_service.dart';
 import 'package:positive_phill/services/haptics_service.dart';
+import 'package:positive_phill/services/notifications_service.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
 import 'package:positive_phill/widgets/board_room_background.dart';
@@ -472,6 +475,8 @@ class CompletionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
+          if (!kIsWeb) const _SessionReminderOffer(),
+          if (!kIsWeb) const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -486,6 +491,57 @@ class CompletionScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SessionReminderOffer extends StatefulWidget {
+  const _SessionReminderOffer();
+
+  @override
+  State<_SessionReminderOffer> createState() => _SessionReminderOfferState();
+}
+
+class _SessionReminderOfferState extends State<_SessionReminderOffer> {
+  bool _visible = false;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final enabled = await StorageService().getNotificationsEnabled();
+    if (mounted) setState(() => _visible = !enabled);
+  }
+
+  Future<void> _enable() async {
+    final storage = StorageService();
+    final hour = await storage.getReminderHour();
+    final minute = await storage.getReminderMinute();
+    await NotificationsService.instance.init();
+    await storage.setNotificationsEnabled(true);
+    await NotificationsService.instance.scheduleDailyAffirmation(
+      time: TimeOfDay(hour: hour, minute: minute),
+    );
+    if (mounted) setState(() => _done = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible) return const SizedBox.shrink();
+    if (_done) {
+      return Text(
+        'A quiet reminder is set for tomorrow.',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium,
+      );
+    }
+    return TextButton(
+      onPressed: _enable,
+      child: const Text('Remind me tomorrow'),
     );
   }
 }

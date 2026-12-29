@@ -1,0 +1,30 @@
+import 'dart:js_interop';
+
+@JS('ppKokoro.load')
+external JSPromise<JSAny?> _kokoroLoad();
+
+@JS('ppKokoro.speak')
+external JSPromise<JSAny?> _kokoroSpeak(JSString text, JSString voice);
+
+@JS('ppKokoro.stop')
+external void _kokoroStop();
+
+/// Browser Kokoro voice. The model downloads once, then stays cached.
+class KokoroVoice {
+  static bool get supported => true;
+
+  static Future<bool> download() async {
+    try {
+      await _kokoroLoad().toDart;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> speak(String text) async {
+    await _kokoroSpeak(text.toJS, 'af_heart'.toJS).toDart;
+  }
+
+  static void stop() => _kokoroStop();
+}

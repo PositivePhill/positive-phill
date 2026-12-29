@@ -43,6 +43,24 @@ class SanctuaryAudioService {
     }
   }
 
+  Future<void> playFile(String filePath, double volume) async {}
+
+  Future<void> playUrl(String url, double volume) async {
+    final v = volume.clamp(0.0, 1.0);
+    try {
+      await disposeAsync();
+      final a = html.AudioElement();
+      _audio = a;
+      a
+        ..src = url
+        ..loop = true
+        ..volume = v;
+      await a.play();
+    } catch (e, st) {
+      debugPrint('SanctuaryAudioService (web).playUrl failed: $e\n$st');
+    }
+  }
+
   Future<void> setVolume(double volume) async {
     final v = volume.clamp(0.0, 1.0);
     try {

@@ -6,6 +6,7 @@ import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/quest_helper.dart';
 import 'package:positive_phill/services/haptics_service.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_share_sheet.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
@@ -14,6 +15,7 @@ class AffirmationCard extends StatefulWidget {
   final Affirmation affirmation;
   final bool showActions;
   final bool textBacklightEnabled;
+
   /// Optional label on share card (e.g. category name).
   final String? shareSubtitle;
 
@@ -150,136 +152,144 @@ class _AffirmationCardState extends State<AffirmationCard>
               ]
             : null;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            colorScheme.surface.withValues(alpha: 0.78),
-            colorScheme.primaryContainer.withValues(alpha: 0.72),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: colorScheme.primary.withValues(alpha: 0.18),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.primary.withValues(alpha: 0.12),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+    return ValueListenableBuilder<double>(
+      valueListenable: StorageService.panelOpacity,
+      builder: (context, opacity, _) {
+        final fill = opacity.clamp(0.22, 1.0);
+        return Container(
+          margin: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Wraps at the card's real width and steps the font size down
-            // (never below the floor) to fit the height; scrolls as a last
-            // resort so text is never clipped or truncated.
-            Flexible(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth < _maxTextWidth
-                      ? constraints.maxWidth
-                      : _maxTextWidth;
-                  final style = _fittedTextStyle(
-                    context,
-                    textTheme.headlineSmall?.copyWith(
-                          color: textColor,
-                          height: 1.45,
-                          shadows: textShadows,
-                        ) ??
-                        TextStyle(
-                          color: textColor,
-                          height: 1.45,
-                          shadows: textShadows,
-                        ),
-                    maxWidth: width,
-                    maxHeight: constraints.maxHeight,
-                  );
-                  return Center(
-                    child: SizedBox(
-                      width: width,
-                      // The thumb paints only when the text actually
-                      // overflows, signalling that more text is below.
-                      child: Scrollbar(
-                        controller: _textScrollController,
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
-                          controller: _textScrollController,
-                          child: Text(
-                            widget.affirmation.text,
-                            key: const ValueKey('affirmation-card-text'),
-                            style: style,
-                            textAlign: TextAlign.center,
-                            softWrap: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                colorScheme.surface.withValues(alpha: fill),
+                colorScheme.primaryContainer
+                    .withValues(alpha: (fill * 0.92).clamp(0.18, 1.0)),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            if (widget.showActions) ...[
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: IconButton(
-                      onPressed: _onFavorite,
-                      icon: Icon(
-                        isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? Colors.red : colorScheme.primary,
-                        size: 30,
-                      ),
-                      tooltip: 'Favorite',
-                    ),
-                  ),
-                  // Gaps shrink on narrow cards (320px) so the 48px tap
-                  // targets never overflow.
-                  const Flexible(child: SizedBox(width: AppSpacing.md)),
-                  IconButton(
-                    onPressed: _onShare,
-                    icon: Icon(
-                      Icons.share_rounded,
-                      color: colorScheme.primary,
-                      size: 26,
-                    ),
-                    tooltip: 'Share',
-                  ),
-                  const Flexible(child: SizedBox(width: AppSpacing.md)),
-                  IconButton(
-                    onPressed: _onSpeak,
-                    icon: Icon(
-                      isThisCardSpeaking
-                          ? Icons.stop_rounded
-                          : Icons.volume_up_rounded,
-                      color: isThisCardSpeaking
-                          ? colorScheme.tertiary
-                          : colorScheme.primary,
-                      size: 26,
-                    ),
-                    tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
-                  ),
-                ],
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: colorScheme.primary.withValues(alpha: 0.14),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colorScheme.primary.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
-          ],
-        ),
-      ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Wraps at the card's real width and steps the font size down
+                // (never below the floor) to fit the height; scrolls as a last
+                // resort so text is never clipped or truncated.
+                Flexible(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth < _maxTextWidth
+                          ? constraints.maxWidth
+                          : _maxTextWidth;
+                      final style = _fittedTextStyle(
+                        context,
+                        textTheme.headlineSmall?.copyWith(
+                              color: textColor,
+                              height: 1.45,
+                              shadows: textShadows,
+                            ) ??
+                            TextStyle(
+                              color: textColor,
+                              height: 1.45,
+                              shadows: textShadows,
+                            ),
+                        maxWidth: width,
+                        maxHeight: constraints.maxHeight,
+                      );
+                      return Center(
+                        child: SizedBox(
+                          width: width,
+                          // The thumb paints only when the text actually
+                          // overflows, signalling that more text is below.
+                          child: Scrollbar(
+                            controller: _textScrollController,
+                            thumbVisibility: true,
+                            child: SingleChildScrollView(
+                              controller: _textScrollController,
+                              child: Text(
+                                widget.affirmation.text,
+                                key: const ValueKey('affirmation-card-text'),
+                                style: style,
+                                textAlign: TextAlign.center,
+                                softWrap: true,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                if (widget.showActions) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ScaleTransition(
+                        scale: _scaleAnimation,
+                        child: IconButton(
+                          onPressed: _onFavorite,
+                          icon: Icon(
+                            isFavorite ? Icons.favorite : Icons.favorite_border,
+                            color:
+                                isFavorite ? Colors.red : colorScheme.primary,
+                            size: 30,
+                          ),
+                          tooltip: 'Favorite',
+                        ),
+                      ),
+                      // Gaps shrink on narrow cards (320px) so the 48px tap
+                      // targets never overflow.
+                      const Flexible(child: SizedBox(width: AppSpacing.md)),
+                      IconButton(
+                        onPressed: _onShare,
+                        icon: Icon(
+                          Icons.share_rounded,
+                          color: colorScheme.primary,
+                          size: 26,
+                        ),
+                        tooltip: 'Share',
+                      ),
+                      const Flexible(child: SizedBox(width: AppSpacing.md)),
+                      IconButton(
+                        onPressed: _onSpeak,
+                        icon: Icon(
+                          isThisCardSpeaking
+                              ? Icons.stop_rounded
+                              : Icons.volume_up_rounded,
+                          color: isThisCardSpeaking
+                              ? colorScheme.tertiary
+                              : colorScheme.primary,
+                          size: 26,
+                        ),
+                        tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

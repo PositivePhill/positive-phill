@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:positive_phill/services/calm_voice.dart';
+import 'package:positive_phill/services/kokoro_voice.dart';
+import 'package:positive_phill/services/natural_voice.dart';
 import 'package:positive_phill/services/storage_service.dart';
 
 class TtsProvider with ChangeNotifier {
@@ -15,6 +17,8 @@ class TtsProvider with ChangeNotifier {
   bool _autoRead = false;
   String? _selectedVoiceName;
   String? _selectedVoiceLocale;
+  String? _autoVoiceName;
+  String? _autoVoiceLocale;
   bool _isSpeaking = false;
   String? _currentText;
   List<Map<String, String>> _availableVoices = [];
@@ -39,6 +43,17 @@ class TtsProvider with ChangeNotifier {
   double get pitch => _pitch;
   bool get autoRead => _autoRead;
   String? get selectedVoiceName => _selectedVoiceName;
+
+  /// What Settings should show: a saved choice, an auto natural voice, or default.
+  String get voiceSubtitle {
+    if (StorageService.kokoroEnabled.value && KokoroVoice.supported) {
+      return 'Kokoro · Heart';
+    }
+    if (_selectedVoiceName != null) return _selectedVoiceName!;
+    if (_autoVoiceName != null) return 'Natural · $_autoVoiceName';
+    return 'System default';
+  }
+
   bool get isSpeaking => _isSpeaking;
   String? get currentText => _currentText;
   List<Map<String, String>> get availableVoices => _availableVoices;
@@ -84,10 +99,14 @@ class TtsProvider with ChangeNotifier {
       await _tts.setLanguage('en-US');
       await _tts.setSpeechRate(_speechRate);
       await _tts.setPitch(_pitch);
-      if (_selectedVoiceName != null) {
+      final voiceName = _selectedVoiceName ?? _autoVoiceName;
+      final voiceLocale = _selectedVoiceName != null
+          ? (_selectedVoiceLocale ?? 'en-US')
+          : (_autoVoiceLocale ?? 'en-US');
+      if (voiceName != null) {
         await _tts.setVoice({
-          'name': _selectedVoiceName!,
-          'locale': _selectedVoiceLocale ?? 'en-US',
+          'name': voiceName,
+          'locale': voiceLocale,
         });
       }
     } catch (e) {
@@ -127,16 +146,25 @@ class TtsProvider with ChangeNotifier {
     return parsed;
   }
 
-  /// Keep a voice the user chose. Do not auto-pick a named voice: several
-  /// device voices sound slow or synthetic when forced as the default.
+  /// Keep a voice the user chose. Otherwise use a clearly natural voice when
+  /// the device offers one. A plain system voice stays the fallback.
   Future<void> _resolveSavedVoiceLocale() async {
-    if (_selectedVoiceName == null) return;
-    for (final voice in _availableVoices) {
-      if (voice['name'] == _selectedVoiceName) {
-        _selectedVoiceLocale = voice['locale'];
-        await _applySettings();
-        break;
+    if (_selectedVoiceName != null) {
+      for (final voice in _availableVoices) {
+        if (voice['name'] == _selectedVoiceName) {
+          _selectedVoiceLocale = voice['locale'];
+          await _applySettings();
+          return;
+        }
       }
+      return;
+    }
+    final preferred = pickPreferredNaturalVoice(_availableVoices);
+    _autoVoiceName = preferred?['name'];
+    _autoVoiceLocale = preferred?['locale'];
+    if (_autoVoiceName != null) {
+      notifyListeners();
+      await _applySettings();
     }
   }
 
@@ -148,6 +176,7 @@ class TtsProvider with ChangeNotifier {
       // needs a brief moment after cancel() before a new speak() will
       // actually start, otherwise the browser drops the new request.
       await _tts.stop();
+      KokoroVoice.stop();
       // New utterance arms a fresh playback epoch after the engine stops.
       _playbackEpoch++;
       await Future<void>.delayed(const Duration(milliseconds: 80));
@@ -155,7 +184,17 @@ class TtsProvider with ChangeNotifier {
       if (mySeq != _speakSeq) return;
       _committedPlaybackEpoch = _playbackEpoch;
       _currentText = text;
+      _isSpeaking = true;
       notifyListeners();
+      if (StorageService.kokoroEnabled.value && KokoroVoice.supported) {
+        await KokoroVoice.speak(text.trim());
+        if (mySeq == _speakSeq) {
+          _isSpeaking = false;
+          _currentText = null;
+          notifyListeners();
+        }
+        return;
+      }
       await _tts.speak(text.trim());
     } catch (e) {
       debugPrint('TtsProvider: speak error: $e');
@@ -174,6 +213,7 @@ class TtsProvider with ChangeNotifier {
     _playbackEpoch++;
     try {
       await _tts.stop();
+      KokoroVoice.stop();
     } catch (e) {
       debugPrint('TtsProvider: stop error: $e');
     }
@@ -216,11 +256,22 @@ class TtsProvider with ChangeNotifier {
   Future<void> setVoice(String name, String locale) async {
     _selectedVoiceName = name;
     _selectedVoiceLocale = locale;
+    _autoVoiceName = null;
+    _autoVoiceLocale = null;
     notifyListeners();
     try {
       await _tts.setVoice({'name': name, 'locale': locale});
     } catch (_) {}
     await _storage.setTtsVoiceName(name);
+  }
+
+  /// Drop a saved choice and use the best natural voice the device offers.
+  Future<void> useBestNaturalVoice() async {
+    _selectedVoiceName = null;
+    _selectedVoiceLocale = null;
+    await _storage.setTtsVoiceName(null);
+    await _resolveSavedVoiceLocale();
+    notifyListeners();
   }
 
   Future<void> preview() async {
