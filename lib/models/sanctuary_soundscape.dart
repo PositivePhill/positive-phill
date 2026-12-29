@@ -1,5 +1,6 @@
 /// Ambient Sanctuary loop bundles (bundled MP3 assets).
 enum SanctuarySoundscape {
+  calmMusic,
   rainfall,
   riverFlow,
   oceanWaves,
@@ -13,6 +14,8 @@ enum SanctuarySoundscape {
   /// Persisted prefs id (underscore form).
   String get storageId {
     switch (this) {
+      case SanctuarySoundscape.calmMusic:
+        return 'calm_music';
       case SanctuarySoundscape.rainfall:
         return 'rainfall';
       case SanctuarySoundscape.riverFlow:
@@ -36,6 +39,8 @@ enum SanctuarySoundscape {
 
   String get label {
     switch (this) {
+      case SanctuarySoundscape.calmMusic:
+        return 'Calm Music';
       case SanctuarySoundscape.rainfall:
         return 'Rainfall';
       case SanctuarySoundscape.riverFlow:
@@ -59,6 +64,8 @@ enum SanctuarySoundscape {
 
   String get emoji {
     switch (this) {
+      case SanctuarySoundscape.calmMusic:
+        return '🎹';
       case SanctuarySoundscape.rainfall:
         return '🌧';
       case SanctuarySoundscape.riverFlow:
@@ -83,6 +90,8 @@ enum SanctuarySoundscape {
   /// File name segment for bundled MP3s (matches `audio/<filename>` in [assetPath]).
   String get audioFilename {
     switch (this) {
+      case SanctuarySoundscape.calmMusic:
+        return 'calm_music_loop.mp3';
       case SanctuarySoundscape.rainfall:
         return 'rainfall_loop.mp3';
       case SanctuarySoundscape.riverFlow:

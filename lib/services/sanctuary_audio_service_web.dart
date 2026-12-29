@@ -8,7 +8,7 @@ import 'package:positive_phill/models/sanctuary_soundscape.dart';
 /// Uses [html.AudioElement] so Sanctuary Sounds works on Flutter Web builds
 /// (no `audioplayers` MethodChannel plugins on GitHub Pages).
 ///
-/// Playback only starts via [play] (user gesture orchestrated by UI).
+/// Browsers may block the first play until a user gesture. Callers retry then.
 class SanctuaryAudioService {
   html.AudioElement? _audio;
 
@@ -21,31 +21,13 @@ class SanctuaryAudioService {
     return Uri.parse(baseUri).resolve(relative).toString();
   }
 
-  Future<void> play(SanctuarySoundscape sound, double volume) async {
-    final v = volume.clamp(0.0, 1.0);
-    try {
-      await disposeAsync();
-
-      final a = html.AudioElement();
-      _audio = a;
-
-      a
-        ..src = _resolvedSrc(sound)
-        ..loop = true
-        ..volume = v;
-
-      await a.play();
-    } catch (e, st) {
-      debugPrint('SanctuaryAudioService (web).play failed: $e\n$st');
-      try {
-        await disposeAsync();
-      } catch (_) {}
-    }
+  Future<bool> play(SanctuarySoundscape sound, double volume) {
+    return playUrl(_resolvedSrc(sound), volume);
   }
 
-  Future<void> playFile(String filePath, double volume) async {}
+  Future<bool> playFile(String filePath, double volume) async => false;
 
-  Future<void> playUrl(String url, double volume) async {
+  Future<bool> playUrl(String url, double volume) async {
     final v = volume.clamp(0.0, 1.0);
     try {
       await disposeAsync();
@@ -56,8 +38,13 @@ class SanctuaryAudioService {
         ..loop = true
         ..volume = v;
       await a.play();
+      return true;
     } catch (e, st) {
-      debugPrint('SanctuaryAudioService (web).playUrl failed: $e\n$st');
+      debugPrint('SanctuaryAudioService (web).play failed: $e\n$st');
+      try {
+        await disposeAsync();
+      } catch (_) {}
+      return false;
     }
   }
 

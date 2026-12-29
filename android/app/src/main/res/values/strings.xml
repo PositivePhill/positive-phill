@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="glance_widget_desc">Today\'s affirmation from Positive Phill</string>
+    <string name="glance_widget_desc">Today\'s affirmation from Positive Phill, for the home screen and lock screen</string>
 </resources>

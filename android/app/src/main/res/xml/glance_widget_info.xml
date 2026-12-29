@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/glance_widget_desc"
+    android:initialKeyguardLayout="@layout/glance_widget_keyguard"
     android:initialLayout="@layout/glance_widget"
     android:minHeight="110dp"
     android:minWidth="250dp"
@@ -9,4 +10,4 @@
     android:targetCellHeight="2"
     android:targetCellWidth="4"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen|keyguard" />

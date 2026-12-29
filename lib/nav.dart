@@ -8,6 +8,7 @@ import 'package:positive_phill/screens/rescue_flow_screen.dart';
 import 'package:positive_phill/screens/rescue_screen.dart';
 import 'package:positive_phill/screens/session_flow_screen.dart';
 import 'package:positive_phill/screens/settings_screen.dart';
+import 'package:positive_phill/screens/stay_screen.dart';
 import 'package:positive_phill/screens/webview_screen.dart';
 
 class AppRouter {
@@ -26,6 +27,13 @@ class AppRouter {
         name: 'glance',
         pageBuilder: (context, state) => MaterialPage(
           child: const GlanceScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.stay,
+        name: 'stay',
+        pageBuilder: (context, state) => MaterialPage(
+          child: const StayScreen(),
         ),
       ),
       GoRoute(
@@ -81,6 +89,7 @@ class AppRouter {
 class AppRoutes {
   static const String home = '/';
   static const String glance = '/glance';
+  static const String stay = '/stay';
   static const String session = '/session';
   static const String settings = '/settings';
   static const String webview = '/webview';

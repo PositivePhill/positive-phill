@@ -1,5 +1,6 @@
 package com.mycompany.CounterApp
 
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,6 +28,22 @@ class MainActivity : FlutterActivity() {
             val room = call.argument<String>("room").orEmpty()
             GlanceWidgetProvider.save(applicationContext, line, room)
             GlanceWidgetProvider.refreshAll(applicationContext)
+            result.success(null)
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "positive_phill/stay",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "keepAwake") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val enabled = call.arguments as? Boolean ?: false
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
             result.success(null)
         }
     }

@@ -636,9 +636,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: colorScheme.primary),
                       title: const Text("Today's glance"),
                       subtitle: const Text(
-                          'See today\'s line on its own, ready for a home-screen widget'),
+                          'See today\'s line on its own, ready for a home-screen or lock-screen widget'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push(AppRoutes.glance),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.nightlight_round,
+                          color: colorScheme.primary),
+                      title: const Text('Stay'),
+                      subtitle: const Text(
+                          'Keep today\'s line on a black screen, with calm music if you want it'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(AppRoutes.stay),
                     ),
                     ListTile(
                       leading: Icon(Icons.title, color: colorScheme.primary),
@@ -870,7 +879,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SwitchListTile(
                       title: const Text('Auto-Play'),
                       subtitle: const Text(
-                          'Read and slide through Today\'s Affirmations and Daily Session hands-free.'),
+                          'Starts when you open the app. Read and slide through Today\'s Affirmations and Daily Session hands-free.'),
                       value: tts.autoPlay,
                       onChanged: (value) {
                         HapticsService.feedback(FeedbackType.selection);

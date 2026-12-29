@@ -12,6 +12,7 @@ import 'package:positive_phill/models/board_video_preset.dart';
 import 'package:positive_phill/models/background_gradient_preset.dart';
 import 'package:positive_phill/models/daily_quests.dart';
 import 'package:positive_phill/nav.dart';
+import 'package:positive_phill/providers/sanctuary_audio_provider.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/quest_helper.dart';
@@ -29,7 +30,9 @@ import 'package:positive_phill/widgets/daily_quest_card.dart';
 import 'package:positive_phill/widgets/level_up_toast.dart';
 import 'package:positive_phill/widgets/mood_bar.dart';
 import 'package:positive_phill/widgets/streak_display.dart';
+import 'package:positive_phill/widgets/music_entry_card.dart';
 import 'package:positive_phill/widgets/sos_entry_card.dart';
+import 'package:positive_phill/widgets/stay_entry_card.dart';
 import 'package:positive_phill/widgets/streak_heatmap.dart';
 import 'package:positive_phill/widgets/xp_progress_bar.dart';
 import 'package:positive_phill/widgets/board_video_background.dart';
@@ -148,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _tts = context.read<TtsProvider>();
       _tts!.addListener(_onTtsChanged);
       _maybeStartAutoPlay();
+      unawaited(context.read<SanctuaryAudioProvider>().startOnLaunch());
     });
   }
 
@@ -733,7 +737,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: Listener(
         behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => BoardVideoAutoplay.requestRetry(),
+        onPointerDown: (_) {
+          BoardVideoAutoplay.requestRetry();
+          unawaited(
+            context.read<SanctuaryAudioProvider>().retryAfterGesture(),
+          );
+        },
         child: ValueListenableBuilder<BoardVideoPreset>(
           valueListenable: StorageService.boardVideoPreset,
           builder: (context, videoPreset, _) {
@@ -962,6 +971,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                         if (!_zenMode) ...[
                                           const SizedBox(height: AppSpacing.md),
                                           SosEntryCard(
+                                            textShadows: readabilityShadows,
+                                          ),
+                                          const SizedBox(height: AppSpacing.sm),
+                                          StayEntryCard(
+                                            textShadows: readabilityShadows,
+                                          ),
+                                          const SizedBox(height: AppSpacing.sm),
+                                          MusicEntryCard(
                                             textShadows: readabilityShadows,
                                           ),
                                         ],
