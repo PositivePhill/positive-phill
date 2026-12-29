@@ -70,7 +70,7 @@ The type pairing matches the landing page: **Fraunces** for quiet headings, **Ou
 - **Extra packs**: one free extra pack each day; further packs unlock through a rewarded ad on Android and iOS. Ads are skipped on the web
 - **YouImageFlip**, a companion image game, opened from Settings
 
-Canopy Light is a locked-camera canopy loop from [chayka1270 on Pixabay](https://pixabay.com/videos/sunlight-sunbeam-tree-canopy-leaf-9491/), published before 9 January 2019 and covered by Pixabay’s CC0 dedication. A quiet credit in Settings opens that source page.
+Ocean Calm is a looping turquoise beach from [doktorkleinmusic on Pixabay](https://pixabay.com/videos/ai-generated-beach-loop-tropical-287096/). Canopy Light is a locked-camera canopy loop from [chayka1270 on Pixabay](https://pixabay.com/videos/sunlight-sunbeam-tree-canopy-leaf-9491/). Quiet credits in Settings open those source pages. The web app also ships the Kokoro Heart voice, so speech can stay on the device without a separate download.
 
 ## Built with
 

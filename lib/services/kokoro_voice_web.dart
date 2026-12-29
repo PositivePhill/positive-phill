@@ -9,7 +9,7 @@ external JSPromise<JSAny?> _kokoroSpeak(JSString text, JSString voice);
 @JS('ppKokoro.stop')
 external void _kokoroStop();
 
-/// Browser Kokoro voice. The model downloads once, then stays cached.
+/// Browser Kokoro voice. The quantized model ships with the web app.
 class KokoroVoice {
   static bool get supported => true;
 
@@ -21,6 +21,8 @@ class KokoroVoice {
       return false;
     }
   }
+
+  static Future<bool> prepare() => download();
 
   static Future<void> speak(String text) async {
     await _kokoroSpeak(text.toJS, 'af_heart'.toJS).toDart;

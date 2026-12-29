@@ -4,6 +4,8 @@ class KokoroVoice {
 
   static Future<bool> download() async => false;
 
+  static Future<bool> prepare() async => false;
+
   static Future<void> speak(String text) async {}
 
   static void stop() {}

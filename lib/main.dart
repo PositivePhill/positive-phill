@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -10,6 +12,7 @@ import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/nav.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
+import 'package:positive_phill/services/kokoro_voice.dart';
 import 'package:positive_phill/services/local_media_store.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
@@ -21,6 +24,9 @@ void main() async {
   await StorageService.hydrateReduceMotionOnLaunch();
   await StorageService.hydratePanelLookOnLaunch();
   await restoreCustomMediaUrls();
+  if (kIsWeb && StorageService.kokoroEnabled.value) {
+    unawaited(KokoroVoice.prepare());
+  }
   // Initialize Mobile Ads only on supported platforms (Android/iOS). Skip on web.
   if (!kIsWeb) {
     try {

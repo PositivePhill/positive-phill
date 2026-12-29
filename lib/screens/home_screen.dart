@@ -95,8 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String _dailyTheme = '';
   AffirmationCategory? _selectedCategory;
   int _currentPage = 0;
+  final ValueNotifier<int> _pageIndex = ValueNotifier<int>(0);
   bool _zenMode = false;
   bool _readyForAutoRead = false;
+  bool _snapListenerAttached = false;
 
   /// Video is mounted only after Home has rendered once (poster shows first).
   final ValueNotifier<bool> _videoMountAllowed = ValueNotifier<bool>(false);
@@ -135,6 +137,46 @@ class _HomeScreenState extends State<HomeScreen> {
     _listenForLevelUp();
   }
 
+  /// PageView is not in the tree until the daily pack loads, so the snap
+  /// listener has to attach after that first layout.
+  void _ensureSnapListener() {
+    if (_snapListenerAttached || !_pageController.hasClients) return;
+    _pageController.position.isScrollingNotifier.addListener(_onDeckScrollIdle);
+    _snapListenerAttached = true;
+  }
+
+  void _onDeckScrollIdle() {
+    if (!_pageController.hasClients) return;
+    if (_pageController.position.isScrollingNotifier.value) return;
+    _snapDeckIfIdle();
+  }
+
+  void _scheduleDeckSnap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ensureSnapListener();
+      _snapDeckIfIdle();
+    });
+  }
+
+  void _snapDeckIfIdle() {
+    if (!mounted || !_pageController.hasClients || _currentPack.isEmpty) {
+      return;
+    }
+    if (_pageController.position.isScrollingNotifier.value) return;
+    final page = _pageController.page;
+    if (page == null) return;
+    final target = page.round().clamp(0, _currentPack.length - 1);
+    if ((page - target).abs() < 0.01) return;
+    unawaited(_pageController.animateToPage(
+      target,
+      duration: ReduceMotion.of(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+    ));
+  }
+
   // ── Level-up toast ───────────────────────────────────────────────────────
 
   void _listenForLevelUp() {
@@ -159,7 +201,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _levelUpNotifier?.removeListener(_onLevelUp);
     _autoReadDebounce?.cancel();
+    if (_snapListenerAttached && _pageController.hasClients) {
+      _pageController.position.isScrollingNotifier
+          .removeListener(_onDeckScrollIdle);
+    }
     _pageController.dispose();
+    _pageIndex.dispose();
     _adsService.dispose();
     _videoMountAllowed.dispose();
     super.dispose();
@@ -286,6 +333,16 @@ class _HomeScreenState extends State<HomeScreen> {
       _currentPack = pack;
     });
     setState(() => _readyForAutoRead = true);
+    _scheduleDeckSnap();
+    _speakCurrentIfAutoRead();
+  }
+
+  void _speakCurrentIfAutoRead() {
+    if (!_readyForAutoRead || _currentPack.isEmpty) return;
+    if (_currentPage < 0 || _currentPage >= _currentPack.length) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoRead || !tts.voiceEnabled) return;
+    unawaited(tts.speak(_currentPack[_currentPage].text));
   }
 
   Future<void> _onCategoryChanged(AffirmationCategory? category) async {
@@ -302,15 +359,22 @@ class _HomeScreenState extends State<HomeScreen> {
           _affirmationsService.getRandomMessage(category: category, seed: seed);
       _currentPack = pack;
       _currentPage = 0;
+      _pageIndex.value = 0;
     });
     _pageController.jumpToPage(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _readyForAutoRead = true);
+      if (!mounted) return;
+      setState(() => _readyForAutoRead = true);
+      _scheduleDeckSnap();
+      _speakCurrentIfAutoRead();
     });
   }
 
   void _onPageChanged(int index) {
-    setState(() => _currentPage = index);
+    // Keep the page dots in sync without rebuilding the whole Home tree
+    // while the deck is still moving.
+    _currentPage = index;
+    _pageIndex.value = index;
 
     // Always cancel any pending auto-read; fast swipes coalesce to last page.
     _autoReadDebounce?.cancel();
@@ -319,13 +383,29 @@ class _HomeScreenState extends State<HomeScreen> {
     final tts = context.read<TtsProvider>();
     if (!tts.autoRead || !tts.voiceEnabled) return;
 
-    // Debounce so the previous TTS cancel callback has time to flush before
-    // we issue a new speak(). This fixes auto-read missing on rapid swipes.
-    _autoReadDebounce = Timer(const Duration(milliseconds: 180), () {
-      if (!mounted) return;
-      if (index < 0 || index >= _currentPack.length) return;
-      unawaited(tts.speak(_currentPack[index].text));
+    // Speak only after the card has fully snapped onto the page.
+    _autoReadDebounce = Timer(const Duration(milliseconds: 40), () {
+      unawaited(_speakPageWhenSettled(index));
     });
+  }
+
+  Future<void> _speakPageWhenSettled(int index) async {
+    for (var i = 0; i < 25; i++) {
+      if (!mounted) return;
+      _ensureSnapListener();
+      final scrolling = _pageController.hasClients &&
+          _pageController.position.isScrollingNotifier.value;
+      final page = _pageController.hasClients ? _pageController.page : null;
+      final settled = page != null && (page - index).abs() < 0.02;
+      if (!scrolling && settled) break;
+      if (!scrolling && !settled) _snapDeckIfIdle();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    if (!mounted || !_readyForAutoRead) return;
+    if (index < 0 || index >= _currentPack.length) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoRead || !tts.voiceEnabled) return;
+    unawaited(tts.speak(_currentPack[index].text));
   }
 
   // ── Ads / extra packs ─────────────────────────────────────────────────────
@@ -831,7 +911,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                         const SizedBox(height: AppSpacing.md),
                                         SizedBox(
-                                          height: 228,
+                                          height: 300,
                                           child: _currentPack.isEmpty
                                               ? Center(
                                                   child: Text(
@@ -842,59 +922,95 @@ class _HomeScreenState extends State<HomeScreen> {
                                               : ScrollConfiguration(
                                                   behavior:
                                                       const AppScrollBehavior(),
-                                                  child: PageView.builder(
-                                                    controller: _pageController,
-                                                    itemCount:
-                                                        _currentPack.length,
-                                                    onPageChanged:
-                                                        _onPageChanged,
-                                                    itemBuilder:
-                                                        (context, index) {
-                                                      return AffirmationCard(
-                                                        affirmation:
-                                                            _currentPack[index],
-                                                        textBacklightEnabled:
-                                                            textBacklight,
-                                                        shareSubtitle:
-                                                            _selectedCategory
-                                                                ?.displayName,
-                                                      );
+                                                  child: NotificationListener<
+                                                      ScrollNotification>(
+                                                    onNotification:
+                                                        (notification) {
+                                                      if (notification
+                                                              is ScrollEndNotification &&
+                                                          notification.depth ==
+                                                              0) {
+                                                        _scheduleDeckSnap();
+                                                      }
+                                                      return false;
                                                     },
+                                                    child: Listener(
+                                                      onPointerUp: (_) =>
+                                                          _scheduleDeckSnap(),
+                                                      onPointerCancel: (_) =>
+                                                          _scheduleDeckSnap(),
+                                                      child: PageView.builder(
+                                                        controller:
+                                                            _pageController,
+                                                        pageSnapping: true,
+                                                        physics:
+                                                            const PageScrollPhysics(
+                                                          parent:
+                                                              ClampingScrollPhysics(),
+                                                        ),
+                                                        itemCount:
+                                                            _currentPack.length,
+                                                        onPageChanged:
+                                                            _onPageChanged,
+                                                        itemBuilder:
+                                                            (context, index) {
+                                                          return AffirmationCard(
+                                                            affirmation:
+                                                                _currentPack[
+                                                                    index],
+                                                            textBacklightEnabled:
+                                                                textBacklight,
+                                                            shareSubtitle:
+                                                                _selectedCategory
+                                                                    ?.displayName,
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
                                         ),
 
                                         const SizedBox(height: AppSpacing.sm),
                                         Center(
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: List.generate(
-                                              _currentPack.length > 10
-                                                  ? 10
-                                                  : _currentPack.length,
-                                              (i) => Container(
-                                                margin:
-                                                    const EdgeInsets.symmetric(
+                                          child: ValueListenableBuilder<int>(
+                                            valueListenable: _pageIndex,
+                                            builder: (context, page, _) {
+                                              return Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: List.generate(
+                                                  _currentPack.length > 10
+                                                      ? 10
+                                                      : _currentPack.length,
+                                                  (i) => Container(
+                                                    margin: const EdgeInsets
+                                                        .symmetric(
                                                         horizontal: 4),
-                                                width: 8,
-                                                height: 8,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: _currentPage == i
-                                                      ? (needsReadabilityScrim
-                                                          ? Colors.white
-                                                          : colorScheme.primary)
-                                                      : (needsReadabilityScrim
-                                                          ? Colors.white
-                                                              .withValues(
-                                                                  alpha: 0.38)
-                                                          : colorScheme.outline
-                                                              .withValues(
-                                                                  alpha: 0.3)),
+                                                    width: 8,
+                                                    height: 8,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: page == i
+                                                          ? (needsReadabilityScrim
+                                                              ? Colors.white
+                                                              : colorScheme
+                                                                  .primary)
+                                                          : (needsReadabilityScrim
+                                                              ? Colors.white
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.38)
+                                                              : colorScheme
+                                                                  .outline
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.3)),
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
-                                            ),
+                                              );
+                                            },
                                           ),
                                         ),
 
@@ -1085,8 +1201,8 @@ class CategorySelector extends StatefulWidget {
   final Future<void> Function(AffirmationCategory?) onCategoryChanged;
   final bool elevatedChipSurface;
 
-  /// At or above this width all chips are shown in a wrapping grid.
-  static const double wrapBreakpoint = 600;
+  /// Chips wrap at every Home width so none stay clipped off the row.
+  static const double wrapBreakpoint = 0;
 
   const CategorySelector({
     super.key,

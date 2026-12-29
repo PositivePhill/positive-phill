@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:positive_phill/models/background_gradient_preset.dart';
@@ -839,7 +839,8 @@ class StorageService {
   Future<void> getKokoroEnabled() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      kokoroEnabled.value = prefs.getBool('kokoro_enabled') ?? false;
+      // Web ships Kokoro with the app. Native builds keep the device voice.
+      kokoroEnabled.value = prefs.getBool('kokoro_enabled') ?? kIsWeb;
     } catch (e) {
       debugPrint('Failed to load kokoro_enabled: $e');
     }

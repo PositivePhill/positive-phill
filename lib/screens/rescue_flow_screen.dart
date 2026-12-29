@@ -208,11 +208,41 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
     final tts = context.read<TtsProvider>();
     if (!tts.autoRead || !tts.voiceEnabled) return;
 
-    _autoReadDebounce = Timer(const Duration(milliseconds: 180), () {
-      if (!mounted) return;
-      if (index < 0 || index >= _pack.length) return;
-      unawaited(tts.speak(_pack[index].text));
+    _autoReadDebounce = Timer(const Duration(milliseconds: 40), () {
+      unawaited(_speakPageWhenSettled(index));
     });
+  }
+
+  Future<void> _speakPageWhenSettled(int index) async {
+    for (var i = 0; i < 20; i++) {
+      if (!mounted) return;
+      if (!_pageController.hasClients ||
+          !_pageController.position.isScrollingNotifier.value) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    if (!mounted || !_readyForAutoRead) return;
+    if (index < 0 || index >= _pack.length) return;
+    final tts = context.read<TtsProvider>();
+    if (!tts.autoRead || !tts.voiceEnabled) return;
+    unawaited(tts.speak(_pack[index].text));
+  }
+
+  void _snapDeckIfIdle() {
+    if (!mounted || !_pageController.hasClients || _pack.isEmpty) return;
+    if (_pageController.position.isScrollingNotifier.value) return;
+    final page = _pageController.page;
+    if (page == null) return;
+    final target = page.round().clamp(0, _pack.length - 1);
+    if ((page - target).abs() < 0.01) return;
+    unawaited(_pageController.animateToPage(
+      target,
+      duration: ReduceMotion.of(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+    ));
   }
 
   void _onPageChanged(int index) {
@@ -235,160 +265,173 @@ class _RescueFlowScreenState extends State<RescueFlowScreen> {
           builder: (context, busyBackdrop) {
             final foreground = boardRoomForeground(context, busyBackdrop);
             return Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            title: Text(
-              widget.intent.displayTitle,
-              style: TextStyle(color: foreground),
-            ),
-            leading: IconButton(
-              icon: Icon(Icons.close, color: foreground),
-              onPressed: () {
-                context.read<RitualProvider>().pause();
-                context.pop();
-              },
-            ),
-          ),
-          body: SafeArea(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _loadError != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Text(
-                            _loadError!,
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      )
-                    : Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 720),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(
-                              AppSpacing.lg,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  widget.intent.supportLine,
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.titleSmall?.copyWith(
-                                    color: busyBackdrop
-                                        ? Colors.white.withValues(alpha: 0.86)
-                                        : colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                title: Text(
+                  widget.intent.displayTitle,
+                  style: TextStyle(color: foreground),
+                ),
+                leading: IconButton(
+                  icon: Icon(Icons.close, color: foreground),
+                  onPressed: () {
+                    context.read<RitualProvider>().pause();
+                    context.pop();
+                  },
+                ),
+              ),
+              body: SafeArea(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _loadError != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Text(
+                                _loadError!,
+                                textAlign: TextAlign.center,
+                                style: textTheme.bodyLarge?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
-                                const SizedBox(
-                                  height: AppSpacing.md,
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 720),
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(
+                                  AppSpacing.lg,
                                 ),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    IconButton(
-                                      tooltip: 'Sanctuary sounds',
-                                      padding: EdgeInsets.zero,
-                                      visualDensity:
-                                          VisualDensity.compact,
-                                      constraints: const BoxConstraints(
-                                        minWidth: 40,
-                                        minHeight: 40,
-                                      ),
-                                      icon:
-                                          Icon(Icons.graphic_eq_rounded,
-                                              color:
-                                                  colorScheme.primary),
-                                      onPressed: () {
-                                        HapticsService.feedback(
-                                            FeedbackType.selection);
-                                        showSanctuarySoundsSheet(
-                                            context);
-                                      },
-                                    ),
-                                    Expanded(
-                                      child: RitualTimerBar(
-                                        onRitualStarted:
-                                            _handleRitualStarted,
-                                        onRitualPaused:
-                                            _handleRitualPaused,
-                                        onRitualReset:
-                                            _handleRitualReset,
+                                    Text(
+                                      widget.intent.supportLine,
+                                      textAlign: TextAlign.center,
+                                      style: textTheme.titleSmall?.copyWith(
+                                        color: busyBackdrop
+                                            ? Colors.white
+                                                .withValues(alpha: 0.86)
+                                            : colorScheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(
-                                  height: AppSpacing.lg,
-                                ),
-                                if (_pack.isEmpty)
-                                  Text(
-                                    'No affirmations in this category yet.',
-                                    textAlign: TextAlign.center,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
+                                    const SizedBox(
+                                      height: AppSpacing.md,
                                     ),
-                                  )
-                                else ...[
-                                  SizedBox(
-                                    height: 300,
-                                    child: ScrollConfiguration(
-                                      behavior: const RescueScrollBehavior(),
-                                      child: PageView.builder(
-                                        controller: _pageController,
-                                        itemCount: _pack.length,
-                                        onPageChanged: _onPageChanged,
-                                        itemBuilder: (context, index) {
-                                          return AffirmationCard(
-                                            affirmation: _pack[index],
-                                            textBacklightEnabled: textBacklight,
-                                            shareSubtitle: category.displayName,
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(
-                                    height: AppSpacing.sm,
-                                  ),
-                                  Center(
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: List.generate(
-                                        _pack.length,
-                                        (i) => Container(
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 4,
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Sanctuary sounds',
+                                          padding: EdgeInsets.zero,
+                                          visualDensity: VisualDensity.compact,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 40,
+                                            minHeight: 40,
                                           ),
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: _currentPage == i
-                                                ? colorScheme.primary
-                                                : colorScheme.outline
-                                                    .withValues(
-                                                    alpha: 0.3,
-                                                  ),
+                                          icon: Icon(Icons.graphic_eq_rounded,
+                                              color: colorScheme.primary),
+                                          onPressed: () {
+                                            HapticsService.feedback(
+                                                FeedbackType.selection);
+                                            showSanctuarySoundsSheet(context);
+                                          },
+                                        ),
+                                        Expanded(
+                                          child: RitualTimerBar(
+                                            onRitualStarted:
+                                                _handleRitualStarted,
+                                            onRitualPaused: _handleRitualPaused,
+                                            onRitualReset: _handleRitualReset,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(
+                                      height: AppSpacing.lg,
+                                    ),
+                                    if (_pack.isEmpty)
+                                      Text(
+                                        'No affirmations in this category yet.',
+                                        textAlign: TextAlign.center,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      )
+                                    else ...[
+                                      SizedBox(
+                                        height: 300,
+                                        child: ScrollConfiguration(
+                                          behavior:
+                                              const RescueScrollBehavior(),
+                                          child: NotificationListener<
+                                              ScrollNotification>(
+                                            onNotification: (notification) {
+                                              if (notification
+                                                      is ScrollEndNotification &&
+                                                  notification.depth == 0) {
+                                                _snapDeckIfIdle();
+                                              }
+                                              return false;
+                                            },
+                                            child: PageView.builder(
+                                              controller: _pageController,
+                                              pageSnapping: true,
+                                              itemCount: _pack.length,
+                                              onPageChanged: _onPageChanged,
+                                              itemBuilder: (context, index) {
+                                                return AffirmationCard(
+                                                  affirmation: _pack[index],
+                                                  textBacklightEnabled:
+                                                      textBacklight,
+                                                  shareSubtitle:
+                                                      category.displayName,
+                                                );
+                                              },
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                ],
-                              ],
+                                      const SizedBox(
+                                        height: AppSpacing.sm,
+                                      ),
+                                      Center(
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: List.generate(
+                                            _pack.length,
+                                            (i) => Container(
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
+                                              width: 8,
+                                              height: 8,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: _currentPage == i
+                                                    ? colorScheme.primary
+                                                    : colorScheme.outline
+                                                        .withValues(
+                                                        alpha: 0.3,
+                                                      ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-          ),
+              ),
             );
           },
         );
