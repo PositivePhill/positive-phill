@@ -43,12 +43,28 @@ class MusicEntryCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    sanctuary.isPlaying
-                        ? Icons.music_note_rounded
-                        : Icons.music_off_rounded,
-                    color: colorScheme.onSurface,
-                    size: 22,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: sanctuary.isPlaying
+                          ? [
+                              BoxShadow(
+                                color: colorScheme.secondary
+                                    .withValues(alpha: 0.55),
+                                blurRadius: 14,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                      sanctuary.isPlaying
+                          ? Icons.music_note_rounded
+                          : Icons.music_off_rounded,
+                      color: sanctuary.isPlaying
+                          ? colorScheme.secondary
+                          : colorScheme.onSurface,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(

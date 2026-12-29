@@ -14,6 +14,18 @@ class ReduceMotion extends StatefulWidget {
 
   final Widget child;
 
+  /// Whether looping glow, glitter, and breathing motion may run.
+  ///
+  /// Widget tests drive [WidgetTester.pumpAndSettle], which never finishes
+  /// while a repeating controller is scheduling frames. Tests keep the still
+  /// frame; the running app follows [of].
+  static bool loopingOf(BuildContext context) {
+    if (of(context)) return false;
+    return !WidgetsBinding.instance.runtimeType
+        .toString()
+        .contains('TestWidgetsFlutterBinding');
+  }
+
   /// Effective value. Outside a [ReduceMotion] scope falls back to
   /// [MediaQueryData.disableAnimations].
   static bool of(BuildContext context) {

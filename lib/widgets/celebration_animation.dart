@@ -23,7 +23,8 @@ class _CelebrationAnimationState extends State<CelebrationAnimation> {
   @override
   void initState() {
     super.initState();
-    _confettiController = ConfettiController(duration: const Duration(seconds: 3));
+    _confettiController =
+        ConfettiController(duration: const Duration(seconds: 3));
   }
 
   @override
@@ -63,11 +64,11 @@ class _CelebrationAnimationState extends State<CelebrationAnimation> {
             gravity: 0.3,
             shouldLoop: false,
             colors: const [
-              Colors.purple,
-              Colors.teal,
-              Colors.pink,
-              Colors.orange,
-              Colors.blue,
+              Color(0xFF6F5CFF),
+              Color(0xFF1FB8AE),
+              Color(0xFFFF9F6B),
+              Color(0xFFD4CBFF),
+              Color(0xFFFFF8F1),
             ],
           ),
         ),

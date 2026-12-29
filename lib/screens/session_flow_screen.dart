@@ -17,6 +17,7 @@ import 'package:positive_phill/services/notifications_service.dart';
 import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
+import 'package:positive_phill/widgets/ambient_sparkle_field.dart';
 import 'package:positive_phill/widgets/board_room_background.dart';
 import 'package:positive_phill/widgets/breath_pause.dart';
 import 'package:positive_phill/widgets/celebration_animation.dart';
@@ -260,74 +261,82 @@ class _SessionFlowScreenState extends State<SessionFlowScreen> {
                 },
               ),
             ),
-            body: SafeArea(
-              child: _awaitingBreath
-                  ? BreathPause(
-                      busyBackdrop: busyBackdrop,
-                      onContinue: () {
-                        if (!mounted) return;
-                        setState(() {
-                          _awaitingBreath = false;
-                          _sessionStarted = true;
-                        });
-                        _maybeStartAutoPlay();
-                      },
-                    )
-                  : !_sessionStarted
-                      ? CategorySelection(
-                          onConfirm: _startSessionWithCategories,
+            body: Stack(
+              children: [
+                const Positioned.fill(child: AmbientSparkleField(density: 10)),
+                SafeArea(
+                  child: _awaitingBreath
+                      ? BreathPause(
                           busyBackdrop: busyBackdrop,
+                          onContinue: () {
+                            if (!mounted) return;
+                            setState(() {
+                              _awaitingBreath = false;
+                              _sessionStarted = true;
+                            });
+                            _maybeStartAutoPlay();
+                          },
                         )
-                      : _sessionCompleted
-                          ? LayoutBuilder(
-                              builder: (context, constraints) {
-                                return Center(
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth:
-                                          appContentLane(constraints.maxWidth),
-                                    ),
-                                    child: CompletionScreen(
-                                      onDone: () => context.pop(),
-                                      busyBackdrop: busyBackdrop,
-                                    ),
-                                  ),
-                                );
-                              },
+                      : !_sessionStarted
+                          ? CategorySelection(
+                              onConfirm: _startSessionWithCategories,
+                              busyBackdrop: busyBackdrop,
                             )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                return Center(
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth:
-                                          appContentLane(constraints.maxWidth),
-                                    ),
-                                    child: SessionContent(
-                                      affirmation: _sessionPack[_currentIndex],
-                                      currentIndex: _currentIndex,
-                                      totalCount: _sessionPack.length,
-                                      onNext: _onNext,
-                                      busyBackdrop: busyBackdrop,
-                                      autoPlayEnabled:
-                                          context.select<TtsProvider, bool>(
-                                              (t) => t.autoPlay),
-                                      autoPlayActive: _autoPlayActive,
-                                      onToggleAutoPlay: () {
-                                        if (_autoPlayActive) {
-                                          _pauseAutoPlay();
-                                        } else {
-                                          _resumeAutoPlay();
-                                        }
-                                      },
-                                      onSpeakWillStart: _onManualSpeakWillStart,
-                                      onSpeakStopped: _onManualSpeakStopped,
-                                      onSpeakFinished: _onManualSpeakFinished,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                          : _sessionCompleted
+                              ? LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    return Center(
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxWidth: appContentLane(
+                                              constraints.maxWidth),
+                                        ),
+                                        child: CompletionScreen(
+                                          onDone: () => context.pop(),
+                                          busyBackdrop: busyBackdrop,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              : LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    return Center(
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxWidth: appContentLane(
+                                              constraints.maxWidth),
+                                        ),
+                                        child: SessionContent(
+                                          affirmation:
+                                              _sessionPack[_currentIndex],
+                                          currentIndex: _currentIndex,
+                                          totalCount: _sessionPack.length,
+                                          onNext: _onNext,
+                                          busyBackdrop: busyBackdrop,
+                                          autoPlayEnabled:
+                                              context.select<TtsProvider, bool>(
+                                                  (t) => t.autoPlay),
+                                          autoPlayActive: _autoPlayActive,
+                                          onToggleAutoPlay: () {
+                                            if (_autoPlayActive) {
+                                              _pauseAutoPlay();
+                                            } else {
+                                              _resumeAutoPlay();
+                                            }
+                                          },
+                                          onSpeakWillStart:
+                                              _onManualSpeakWillStart,
+                                          onSpeakStopped: _onManualSpeakStopped,
+                                          onSpeakFinished:
+                                              _onManualSpeakFinished,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                ),
+              ],
             ),
           );
         },
