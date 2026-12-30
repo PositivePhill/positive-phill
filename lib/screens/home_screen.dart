@@ -31,9 +31,7 @@ import 'package:positive_phill/widgets/daily_quest_card.dart';
 import 'package:positive_phill/widgets/level_up_toast.dart';
 import 'package:positive_phill/widgets/mood_bar.dart';
 import 'package:positive_phill/widgets/streak_display.dart';
-import 'package:positive_phill/widgets/music_entry_card.dart';
-import 'package:positive_phill/widgets/sos_entry_card.dart';
-import 'package:positive_phill/widgets/stay_entry_card.dart';
+import 'package:positive_phill/widgets/quiet_home_actions.dart';
 import 'package:positive_phill/widgets/streak_heatmap.dart';
 import 'package:positive_phill/widgets/xp_progress_bar.dart';
 import 'package:positive_phill/widgets/board_video_background.dart';
@@ -110,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _zenMode = false;
+  bool _todayOpen = false;
   bool _readyForAutoRead = false;
   bool _snapListenerAttached = false;
   bool _autoPlayActive = false;
@@ -980,17 +979,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
 
                                         if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.md),
-                                          SosEntryCard(
-                                            textShadows: readabilityShadows,
-                                          ),
                                           const SizedBox(height: AppSpacing.sm),
-                                          StayEntryCard(
-                                            textShadows: readabilityShadows,
-                                            line: _stayLine,
-                                          ),
-                                          const SizedBox(height: AppSpacing.sm),
-                                          MusicEntryCard(
+                                          QuietHomeActions(
+                                            stayLine: _stayLine,
+                                            foreground: lightBusyHeadingColor ??
+                                                colorScheme.onSurface,
                                             textShadows: readabilityShadows,
                                           ),
                                         ],
@@ -1075,25 +1068,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ],
 
-                                        // ── 2. Daily theme, kept quiet ──────
-                                        const SizedBox(height: AppSpacing.md),
-                                        HomePanel(
-                                          id: 'theme',
-                                          child: ValueListenableBuilder<double>(
-                                            valueListenable:
-                                                StorageService.panelOpacity,
-                                            builder: (context, _, __) {
-                                              return Container(
-                                                width: double.infinity,
+                                        // ── 2. Daily theme, open over the room ─
+                                        if (_dailyTheme.isNotEmpty) ...[
+                                          const SizedBox(height: AppSpacing.md),
+                                          Semantics(
+                                            button: true,
+                                            label: "Today's line",
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      AppRadius.md),
+                                              onTap: () {
+                                                HapticsService.feedback(
+                                                    FeedbackType.selection);
+                                                context.push(AppRoutes.glance);
+                                              },
+                                              child: Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                        vertical: 12,
-                                                        horizontal: 16),
-                                                decoration: BoxDecoration(
-                                                  color: glassFill(context),
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          AppRadius.lg),
+                                                  vertical: AppSpacing.sm,
+                                                  horizontal: AppSpacing.sm,
                                                 ),
                                                 child: AnimatedSwitcher(
                                                   duration:
@@ -1109,34 +1103,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     style: textTheme.titleMedium
                                                         ?.copyWith(
                                                       color:
-                                                          colorScheme.onSurface,
+                                                          lightBusyHeadingColor ??
+                                                              colorScheme
+                                                                  .onSurface,
                                                       fontStyle:
                                                           FontStyle.italic,
-                                                      height: 1.35,
+                                                      height: 1.4,
+                                                      shadows:
+                                                          readabilityShadows,
                                                     ),
                                                   ),
                                                 ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-
-                                        // ── 3. Category chips + deck ────────
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.lg),
-                                          Center(
-                                            child: Text(
-                                              "Today's Affirmations",
-                                              style: textTheme.titleLarge
-                                                  ?.copyWith(
-                                                color: lightBusyHeadingColor ??
-                                                    colorScheme.onSurface,
-                                                fontWeight: FontWeight.w500,
-                                                shadows: readabilityShadows,
                                               ),
                                             ),
                                           ),
-                                          const SizedBox(height: AppSpacing.sm),
+                                        ],
+
+                                        // ── 3. Category chips + deck ────────
+                                        if (!_zenMode) ...[
+                                          const SizedBox(height: AppSpacing.md),
                                           CategorySelector(
                                             selectedCategory: _selectedCategory,
                                             onCategoryChanged:
@@ -1335,98 +1320,105 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ),
                                             ),
                                           ),
-                                          const SizedBox(height: AppSpacing.sm),
-                                          OutlinedButton.icon(
-                                            onPressed: _onGetMore,
-                                            icon: const Icon(
-                                                Icons.add_circle_outline),
-                                            label: const Text(
-                                                'Get More Affirmations'),
-                                            style: OutlinedButton.styleFrom(
-                                              minimumSize:
-                                                  const Size.fromHeight(46),
-                                              foregroundColor:
-                                                  needsReadabilityScrim
+                                          Center(
+                                            child: TextButton(
+                                              onPressed: _onGetMore,
+                                              child: Text(
+                                                'Get more affirmations',
+                                                style: TextStyle(
+                                                  color: needsReadabilityScrim
                                                       ? Colors.white
                                                       : colorScheme.primary,
-                                              side: BorderSide(
-                                                color: needsReadabilityScrim
-                                                    ? Colors.white
-                                                        .withValues(alpha: 0.72)
-                                                    : colorScheme.primary
-                                                        .withValues(
-                                                            alpha: 0.55),
-                                              ),
-                                              textStyle: const TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        AppRadius.md),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-
-                                        // ── 5. Mood and energy, below the deck ─
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.lg),
-                                          HomePanel(
-                                            id: 'mood',
-                                            child: MoodBar(
-                                              selectedMood: _selectedMood,
-                                              onMoodSelected: _onMoodSelected,
-                                              textShadows: readabilityShadows,
-                                              sectionTitleColor:
-                                                  lightBusyHeadingColor,
-                                              chipElevatedSurface:
-                                                  needsReadabilityScrim,
-                                            ),
-                                          ),
-                                          const SizedBox(height: AppSpacing.md),
-                                          const HomePanel(
-                                            id: 'energy',
-                                            child: DailyFortuneCard(),
-                                          ),
-                                        ],
-
-                                        // ── 6. Progress, quests, calendar ──
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.lg),
-                                          HomePanel(
-                                            id: 'progress',
-                                            child: Column(
-                                              children: [
-                                                XpProgressBar(
-                                                    progress:
-                                                        userProvider.progress),
-                                                const SizedBox(
-                                                    height: AppSpacing.md),
-                                                StreakDisplay(
-                                                  streak: userProvider
-                                                      .progress.streak,
-                                                  textShadows:
-                                                      readabilityShadows,
-                                                  stressedBackdrop:
-                                                      needsReadabilityScrim,
+                                                  shadows: readabilityShadows,
                                                 ),
-                                              ],
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(height: AppSpacing.lg),
-                                          const HomePanel(
-                                            id: 'quests',
-                                            child: DailyQuestCard(),
+                                        ],
+
+                                        // ── 5. Today stays closed until asked ─
+                                        if (!_zenMode) ...[
+                                          const SizedBox(height: AppSpacing.sm),
+                                          Center(
+                                            child: TextButton(
+                                              onPressed: () {
+                                                HapticsService.feedback(
+                                                    FeedbackType.selection);
+                                                setState(() =>
+                                                    _todayOpen = !_todayOpen);
+                                              },
+                                              child: Text(
+                                                _todayOpen
+                                                    ? 'Hide today'
+                                                    : 'Today',
+                                                style: TextStyle(
+                                                  color:
+                                                      lightBusyHeadingColor ??
+                                                          colorScheme.primary,
+                                                  shadows: readabilityShadows,
+                                                ),
+                                              ),
+                                            ),
                                           ),
-                                          const SizedBox(height: AppSpacing.lg),
-                                          HomePanel(
-                                            id: 'calendar',
-                                            child: StreakHeatmap(
-                                                completedDates: completedDates),
-                                          ),
-                                          const RestoreHomePanelsButton(),
+                                          if (_todayOpen) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.md),
+                                            HomePanel(
+                                              id: 'mood',
+                                              child: MoodBar(
+                                                selectedMood: _selectedMood,
+                                                onMoodSelected: _onMoodSelected,
+                                                textShadows: readabilityShadows,
+                                                sectionTitleColor:
+                                                    lightBusyHeadingColor,
+                                                chipElevatedSurface:
+                                                    needsReadabilityScrim,
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                                height: AppSpacing.md),
+                                            const HomePanel(
+                                              id: 'energy',
+                                              child: DailyFortuneCard(),
+                                            ),
+                                            const SizedBox(
+                                                height: AppSpacing.lg),
+                                            HomePanel(
+                                              id: 'progress',
+                                              child: Column(
+                                                children: [
+                                                  XpProgressBar(
+                                                      progress: userProvider
+                                                          .progress),
+                                                  const SizedBox(
+                                                      height: AppSpacing.md),
+                                                  StreakDisplay(
+                                                    streak: userProvider
+                                                        .progress.streak,
+                                                    textShadows:
+                                                        readabilityShadows,
+                                                    stressedBackdrop:
+                                                        needsReadabilityScrim,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                                height: AppSpacing.lg),
+                                            const HomePanel(
+                                              id: 'quests',
+                                              child: DailyQuestCard(),
+                                            ),
+                                            const SizedBox(
+                                                height: AppSpacing.lg),
+                                            HomePanel(
+                                              id: 'calendar',
+                                              child: StreakHeatmap(
+                                                  completedDates:
+                                                      completedDates),
+                                            ),
+                                            const RestoreHomePanelsButton(),
+                                          ],
                                           const SizedBox(height: AppSpacing.lg),
                                         ] else ...[
                                           const SizedBox(height: AppSpacing.xl),
@@ -1706,8 +1698,8 @@ class _HomeReadabilityScrim extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.black.withValues(alpha: 0.28),
-            Colors.black.withValues(alpha: 0.46),
+            Colors.black.withValues(alpha: 0.16),
+            Colors.black.withValues(alpha: 0.30),
           ],
         ),
       ),

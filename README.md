@@ -40,7 +40,7 @@ Open the app, check in, and spend a few minutes with the cards. The rest is opti
 | **Session and streak** | Finish the daily session for XP and streak credit. Small quests keep the habit visible without turning it into a chore. |
 | **A room of your own** | Fresh installs open on the Ocean Calm loop. Switch videos, add a photo, play sanctuary sounds, or keep the screen quiet. |
 
-The type pairing matches the landing page: **Fraunces** for quiet headings, **Outfit** for the rest. Cream surfaces, lavender, mint, and peach keep the app in the same calm wellness palette.
+The type pairing matches the landing page: **Fraunces** for quiet headings, **Outfit** for the rest. Cream surfaces, lavender, mint, and peach keep the app in the same calm wellness palette. Home stays open over the room: the day's line, the cards, and a short row for Reset, Stay, and Music. Mood, quests, and the calendar wait under **Today**.
 
 ## Screens
 
