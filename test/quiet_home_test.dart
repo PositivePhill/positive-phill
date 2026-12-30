@@ -25,6 +25,7 @@ void main() {
     await AffirmationsService.preload();
     await StorageService.hydrateBoardVideoPresetOnLaunch();
     await StorageService.hydratePanelLookOnLaunch();
+    StorageService.homeWelcomeSeen.value = true;
     StorageService.reduceMotion.value = true;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

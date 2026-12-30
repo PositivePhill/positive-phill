@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:positive_phill/models/affirmation.dart';
+import 'package:positive_phill/models/card_look.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
@@ -14,7 +16,8 @@ import 'helpers/test_harness.dart';
 /// Longest affirmation shipped in the app (70 chars).
 const _longest = Affirmation(
   id: 'longest',
-  text: 'I craft quality with intention, without chasing impossible perfection.',
+  text:
+      'I craft quality with intention, without chasing impossible perfection.',
   categories: [AffirmationCategory.focus],
 );
 
@@ -84,11 +87,12 @@ void _expectReadableAndUnclipped(WidgetTester tester, {required double scale}) {
     matching: find.byType(SingleChildScrollView),
   );
   final viewportHeight = tester.getSize(scrollView).height;
-  final position =
-      tester.state<ScrollableState>(find.descendant(
+  final position = tester
+      .state<ScrollableState>(find.descendant(
         of: scrollView,
         matching: find.byType(Scrollable),
-      )).position;
+      ))
+      .position;
   expect(
     position.maxScrollExtent,
     closeTo(
@@ -109,6 +113,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    StorageService.cardTint.value = CardTint.theme;
+    StorageService.cardTextSize.value = CardTextSize.standard;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       const MethodChannel('flutter_tts'),
@@ -172,9 +178,8 @@ void main() {
     ));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    for (final style in tester
-        .widgetList<Text>(_cardText)
-        .map((t) => t.style!)) {
+    for (final style
+        in tester.widgetList<Text>(_cardText).map((t) => t.style!)) {
       expect(style.fontSize, 24);
     }
   });

@@ -21,6 +21,7 @@ import 'package:positive_phill/widgets/reduce_motion.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AffirmationsService.preload();
+  await StorageService.hydrateHomeWelcomeOnLaunch();
   await StorageService.hydrateBoardVideoPresetOnLaunch();
   await StorageService.hydrateReduceMotionOnLaunch();
   await StorageService.hydratePanelLookOnLaunch();

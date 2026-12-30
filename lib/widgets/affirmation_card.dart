@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:positive_phill/models/affirmation.dart';
+import 'package:positive_phill/models/card_look.dart';
 import 'package:positive_phill/models/daily_quests.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
@@ -180,169 +181,186 @@ class _AffirmationCardState extends State<AffirmationCard>
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final textColor = colorScheme.onPrimaryContainer;
-    // The card is opaque: a dark backlight only helps light text; on dark
-    // text it renders as a smudge.
-    final List<Shadow>? textShadows =
-        widget.textBacklightEnabled && textColor.computeLuminance() > 0.5
-            ? [
-                Shadow(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  offset: const Offset(0, 1),
-                  blurRadius: 3,
-                ),
-              ]
-            : null;
-
-    return ValueListenableBuilder<double>(
-      valueListenable: StorageService.panelOpacity,
-      builder: (context, opacity, _) {
-        final fill = opacity.clamp(0.22, 1.0);
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: AffirmationGlow(
-            line: widget.affirmation.text,
-            favoriteBurst: _favoriteBurst,
-            child: _cardShell(
-              glass: widget.glass,
-              fill: fill,
-              colorScheme: colorScheme,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Wraps at the card's real width and steps the font size down
-                    // (never below the floor) to fit the height; scrolls as a last
-                    // resort so text is never clipped or truncated.
-                    Flexible(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final width = constraints.maxWidth < _maxTextWidth
-                              ? constraints.maxWidth
-                              : _maxTextWidth;
-                          final style = _fittedTextStyle(
-                            context,
-                            textTheme.headlineSmall?.copyWith(
-                                  color: textColor,
-                                  height: 1.45,
-                                  shadows: textShadows,
-                                ) ??
-                                TextStyle(
-                                  color: textColor,
-                                  height: 1.45,
-                                  shadows: textShadows,
-                                ),
-                            maxWidth: width,
-                            maxHeight: constraints.maxHeight,
-                          );
-                          final painter = TextPainter(
-                            text: TextSpan(
-                              text: widget.affirmation.text,
-                              style: style,
-                            ),
-                            textAlign: TextAlign.center,
-                            textDirection: Directionality.of(context),
-                            textScaler: MediaQuery.textScalerOf(context),
-                          )..layout(maxWidth: width);
-                          final overflows =
-                              painter.height > constraints.maxHeight + 0.5;
-                          painter.dispose();
-                          return Center(
-                            child: SizedBox(
-                              width: width,
-                              // The thumb paints only when the text actually
-                              // overflows, signalling that more text is below.
-                              child: Scrollbar(
-                                controller: _textScrollController,
-                                thumbVisibility: overflows,
-                                child: SingleChildScrollView(
-                                  controller: _textScrollController,
-                                  physics: overflows
-                                      ? const ClampingScrollPhysics()
-                                      : const NeverScrollableScrollPhysics(),
-                                  child: Text(
-                                    widget.affirmation.text,
-                                    key:
-                                        const ValueKey('affirmation-card-text'),
-                                    style: style,
+    return ValueListenableBuilder<CardTint>(
+      valueListenable: StorageService.cardTint,
+      builder: (context, tint, _) {
+        return ValueListenableBuilder<CardTextSize>(
+          valueListenable: StorageService.cardTextSize,
+          builder: (context, textSize, _) {
+            return ValueListenableBuilder<double>(
+              valueListenable: StorageService.panelOpacity,
+              builder: (context, opacity, _) {
+                final fill = opacity.clamp(0.22, 1.0);
+                final textColor = tint.ink(colorScheme);
+                final labelColor = tint.labelInk(colorScheme);
+                // A dark backlight only helps light text; on dark text it
+                // renders as a smudge.
+                final List<Shadow>? textShadows = widget.textBacklightEnabled &&
+                        textColor.computeLuminance() > 0.5
+                    ? [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          offset: const Offset(0, 1),
+                          blurRadius: 3,
+                        ),
+                      ]
+                    : null;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: AffirmationGlow(
+                    line: widget.affirmation.text,
+                    favoriteBurst: _favoriteBurst,
+                    child: _cardShell(
+                      glass: widget.glass,
+                      fill: fill,
+                      tint: tint,
+                      colorScheme: colorScheme,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Wraps at the card's real width and steps the font size down
+                            // (never below the floor) to fit the height; scrolls as a last
+                            // resort so text is never clipped or truncated.
+                            Flexible(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final width =
+                                      constraints.maxWidth < _maxTextWidth
+                                          ? constraints.maxWidth
+                                          : _maxTextWidth;
+                                  final style = _fittedTextStyle(
+                                    context,
+                                    (textTheme.headlineSmall ??
+                                            const TextStyle())
+                                        .copyWith(
+                                      color: textColor,
+                                      fontSize: textSize.maxFontSize,
+                                      height: 1.45,
+                                      shadows: textShadows,
+                                    ),
+                                    maxWidth: width,
+                                    maxHeight: constraints.maxHeight,
+                                  );
+                                  final painter = TextPainter(
+                                    text: TextSpan(
+                                      text: widget.affirmation.text,
+                                      style: style,
+                                    ),
                                     textAlign: TextAlign.center,
-                                    softWrap: true,
-                                  ),
-                                ),
+                                    textDirection: Directionality.of(context),
+                                    textScaler:
+                                        MediaQuery.textScalerOf(context),
+                                  )..layout(maxWidth: width);
+                                  final overflows = painter.height >
+                                      constraints.maxHeight + 0.5;
+                                  painter.dispose();
+                                  return Center(
+                                    child: SizedBox(
+                                      width: width,
+                                      // The thumb paints only when the text actually
+                                      // overflows, signalling that more text is below.
+                                      child: Scrollbar(
+                                        controller: _textScrollController,
+                                        thumbVisibility: overflows,
+                                        child: SingleChildScrollView(
+                                          controller: _textScrollController,
+                                          physics: overflows
+                                              ? const ClampingScrollPhysics()
+                                              : const NeverScrollableScrollPhysics(),
+                                          child: Text(
+                                            widget.affirmation.text,
+                                            key: const ValueKey(
+                                                'affirmation-card-text'),
+                                            style: style,
+                                            textAlign: TextAlign.center,
+                                            softWrap: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
-                          );
-                        },
+                            if (widget.showActions) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ScaleTransition(
+                                      scale: _scaleAnimation,
+                                      child: _CardAction(
+                                        tooltip: 'Favorite',
+                                        label: 'Favorite',
+                                        labelColor: labelColor,
+                                        glass: widget.glass,
+                                        onPressed: _onFavorite,
+                                        icon: Icon(
+                                          isFavorite
+                                              ? Icons.favorite
+                                              : Icons.favorite_border,
+                                          color: isFavorite
+                                              ? Colors.red
+                                              : colorScheme.primary,
+                                          size: 26,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _CardAction(
+                                      tooltip: 'Share',
+                                      label: 'Share',
+                                      labelColor: labelColor,
+                                      glass: widget.glass,
+                                      onPressed: _onShare,
+                                      icon: Icon(
+                                        Icons.share_rounded,
+                                        color: colorScheme.primary,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _CardAction(
+                                      tooltip:
+                                          isThisCardSpeaking ? 'Stop' : 'Speak',
+                                      label: isThisCardSpeaking
+                                          ? 'Stop'
+                                          : 'Listen',
+                                      labelColor: labelColor,
+                                      glass: widget.glass,
+                                      onPressed: _onSpeak,
+                                      icon: Icon(
+                                        isThisCardSpeaking
+                                            ? Icons.stop_rounded
+                                            : Icons.volume_up_rounded,
+                                        color: isThisCardSpeaking
+                                            ? colorScheme.tertiary
+                                            : colorScheme.primary,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
-                    if (widget.showActions) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ScaleTransition(
-                              scale: _scaleAnimation,
-                              child: _CardAction(
-                                tooltip: 'Favorite',
-                                label: 'Favorite',
-                                glass: widget.glass,
-                                onPressed: _onFavorite,
-                                icon: Icon(
-                                  isFavorite
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  color: isFavorite
-                                      ? Colors.red
-                                      : colorScheme.primary,
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: _CardAction(
-                              tooltip: 'Share',
-                              label: 'Share',
-                              glass: widget.glass,
-                              onPressed: _onShare,
-                              icon: Icon(
-                                Icons.share_rounded,
-                                color: colorScheme.primary,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: _CardAction(
-                              tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
-                              label: isThisCardSpeaking ? 'Stop' : 'Listen',
-                              glass: widget.glass,
-                              onPressed: _onSpeak,
-                              icon: Icon(
-                                isThisCardSpeaking
-                                    ? Icons.stop_rounded
-                                    : Icons.volume_up_rounded,
-                                color: isThisCardSpeaking
-                                    ? colorScheme.tertiary
-                                    : colorScheme.primary,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
+                  ),
+                );
+              },
+            );
+          },
         );
       },
     );
@@ -352,18 +370,11 @@ class _AffirmationCardState extends State<AffirmationCard>
 Widget _cardShell({
   required bool glass,
   required double fill,
+  required CardTint tint,
   required ColorScheme colorScheme,
   required Widget child,
 }) {
-  final gradient = LinearGradient(
-    colors: [
-      colorScheme.surface.withValues(alpha: fill),
-      colorScheme.primaryContainer
-          .withValues(alpha: (fill * 0.92).clamp(0.18, 1.0)),
-    ],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  final gradient = tint.cardGradient(colorScheme, fill);
   if (glass) {
     return GlassContainer(
       borderRadius: 24,
@@ -406,6 +417,7 @@ class _CardAction extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.labelColor,
     this.glass = false,
   });
 
@@ -413,6 +425,7 @@ class _CardAction extends StatelessWidget {
   final String label;
   final Widget icon;
   final VoidCallback onPressed;
+  final Color? labelColor;
   final bool glass;
 
   @override
@@ -449,7 +462,8 @@ class _CardAction extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
+                    color:
+                        labelColor ?? Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

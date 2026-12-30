@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:positive_phill/models/affirmation.dart';
 import 'package:positive_phill/services/share_png_download.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/services/share_temp_file_stub.dart'
     if (dart.library.io) 'package:positive_phill/services/share_temp_file_io.dart'
-        as share_temp;
+    as share_temp;
 import 'package:positive_phill/widgets/share_card_canvas.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -39,7 +40,7 @@ class AffirmationShareExportService {
             child: Theme(
               data: theme,
               child: Material(
-                color: ShareCardCanvas.paper,
+                color: StorageService.cardTint.value.sharePaper,
                 child: RepaintBoundary(
                   key: key,
                   child: SizedBox(

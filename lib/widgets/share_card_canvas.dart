@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:positive_phill/models/affirmation.dart';
+import 'package:positive_phill/models/card_look.dart';
+import 'package:positive_phill/services/storage_service.dart';
 
 /// Portrait share card in the app's cream, lavender, and mint palette.
 ///
 /// The look stays the same in light and dark mode so a shared image is
-/// always the same quiet card.
+/// always the same quiet card. A chosen card tint recolors the paper and ink.
 class ShareCardCanvas extends StatelessWidget {
   const ShareCardCanvas({
     super.key,
     required this.affirmation,
     this.categoryLabel,
+    this.tint,
   });
 
   final Affirmation affirmation;
   final String? categoryLabel;
+
+  /// When null, the saved card tint is used.
+  final CardTint? tint;
 
   static const Color paper = Color(0xFFFFF8F1);
   static const Color ink = Color(0xFF1A1730);
@@ -28,9 +34,13 @@ class ShareCardCanvas extends StatelessWidget {
     final label = (categoryLabel != null && categoryLabel!.trim().isNotEmpty)
         ? categoryLabel!.trim()
         : 'A line for today';
+    final look = tint ?? StorageService.cardTint.value;
+    final paperColor = look.sharePaper;
+    final inkColor = look.shareInk;
+    final mutedColor = look.shareMuted;
 
     return ColoredBox(
-      color: paper,
+      color: paperColor,
       child: Stack(
         children: [
           const Positioned(
@@ -81,7 +91,7 @@ class ShareCardCanvas extends StatelessWidget {
                       child: Text(
                         label,
                         style: textTheme.labelMedium?.copyWith(
-                          color: muted,
+                          color: mutedColor,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.2,
                         ),
@@ -102,7 +112,7 @@ class ShareCardCanvas extends StatelessWidget {
                           softWrap: true,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.headlineMedium?.copyWith(
-                            color: ink,
+                            color: inkColor,
                             fontSize: 28,
                             height: 1.28,
                             fontWeight: FontWeight.w500,
@@ -123,7 +133,7 @@ class ShareCardCanvas extends StatelessWidget {
                   'A quieter start',
                   textAlign: TextAlign.center,
                   style: textTheme.labelMedium?.copyWith(
-                    color: muted,
+                    color: mutedColor,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.3,
                   ),

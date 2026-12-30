@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:positive_phill/models/background_gradient_preset.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
+import 'package:positive_phill/models/card_look.dart';
 import 'package:positive_phill/models/user_progress.dart';
 
 class StorageService {
@@ -34,6 +35,11 @@ class StorageService {
   static const String _hiddenHomePanelsKey = 'hidden_home_panels';
   static const String _stayLineKey = 'stay_line';
   static const String _stayLineDateKey = 'stay_line_date';
+  static const String _cardTintKey = 'card_tint';
+  static const String _cardTextSizeKey = 'card_text_size';
+  static const String _homeWelcomeSeenKey = 'home_welcome_seen';
+  static const String _deckPageKey = 'deck_page';
+  static const String _deckPageDateKey = 'deck_page_date';
 
   /// Default see-through fill. 1.0 is solid.
   static const double defaultPanelOpacity = 0.46;
@@ -48,6 +54,15 @@ class StorageService {
   static final ValueNotifier<String> homeTitle =
       ValueNotifier<String>(defaultHomeTitle);
   static final ValueNotifier<int?> homeTitleColor = ValueNotifier<int?>(null);
+
+  static final ValueNotifier<CardTint> cardTint =
+      ValueNotifier<CardTint>(CardTint.theme);
+  static final ValueNotifier<CardTextSize> cardTextSize =
+      ValueNotifier<CardTextSize>(CardTextSize.standard);
+
+  /// Defaults to seen so widget tests that skip launch hydration stay on Home.
+  /// [hydrateHomeWelcomeOnLaunch] writes the real value before the first frame.
+  static final ValueNotifier<bool> homeWelcomeSeen = ValueNotifier<bool>(true);
 
   static final ValueNotifier<String?> customVideoPath =
       ValueNotifier<String?>(null);
@@ -165,9 +180,27 @@ class StorageService {
     await storage.getHiddenHomePanels();
     await storage.getHomeTitle();
     await storage.getHomeTitleColor();
+    await storage.getCardTint();
+    await storage.getCardTextSize();
     await storage.getCustomVideoPath();
     await storage.getCustomMusicPath();
     await storage.getKokoroEnabled();
+  }
+
+  /// Call before the board-video migration writes its first key, so a fresh
+  /// install can still be recognised. Returning installs skip the welcome.
+  static Future<void> hydrateHomeWelcomeOnLaunch() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!prefs.containsKey(_homeWelcomeSeenKey)) {
+        final returning = _installMarkerKeys.any(prefs.containsKey);
+        await prefs.setBool(_homeWelcomeSeenKey, returning);
+      }
+      homeWelcomeSeen.value = prefs.getBool(_homeWelcomeSeenKey) ?? true;
+    } catch (e) {
+      debugPrint('Failed to load home_welcome_seen: $e');
+      homeWelcomeSeen.value = true;
+    }
   }
 
   Future<double> getPanelOpacity() async {
@@ -817,6 +850,85 @@ class StorageService {
       homeTitleColor.value = prefs.getInt('home_title_color');
     } catch (e) {
       debugPrint('Failed to load home_title_color: $e');
+    }
+  }
+
+  Future<void> getCardTint() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      cardTint.value = CardTint.fromStorage(prefs.getString(_cardTintKey));
+    } catch (e) {
+      debugPrint('Failed to load card_tint: $e');
+    }
+  }
+
+  Future<void> setCardTint(CardTint value) async {
+    cardTint.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == CardTint.theme) {
+        await prefs.remove(_cardTintKey);
+      } else {
+        await prefs.setString(_cardTintKey, value.storageName);
+      }
+    } catch (e) {
+      debugPrint('Failed to save card_tint: $e');
+    }
+  }
+
+  Future<void> getCardTextSize() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      cardTextSize.value =
+          CardTextSize.fromStorage(prefs.getString(_cardTextSizeKey));
+    } catch (e) {
+      debugPrint('Failed to load card_text_size: $e');
+    }
+  }
+
+  Future<void> setCardTextSize(CardTextSize value) async {
+    cardTextSize.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value == CardTextSize.standard) {
+        await prefs.remove(_cardTextSizeKey);
+      } else {
+        await prefs.setString(_cardTextSizeKey, value.storageName);
+      }
+    } catch (e) {
+      debugPrint('Failed to save card_text_size: $e');
+    }
+  }
+
+  Future<void> setHomeWelcomeSeen() async {
+    homeWelcomeSeen.value = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_homeWelcomeSeenKey, true);
+    } catch (e) {
+      debugPrint('Failed to save home_welcome_seen: $e');
+    }
+  }
+
+  /// Page in today's daily pack. A new date starts at the first card.
+  Future<int> getDeckPage(String today) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_deckPageDateKey) != today) return 0;
+      return prefs.getInt(_deckPageKey) ?? 0;
+    } catch (e) {
+      debugPrint('Failed to load deck_page: $e');
+      return 0;
+    }
+  }
+
+  Future<void> setDeckPage(int page, String today) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_deckPageKey, page < 0 ? 0 : page);
+      await prefs.setString(_deckPageDateKey, today);
+    } catch (e) {
+      debugPrint('Failed to save deck_page: $e');
     }
   }
 

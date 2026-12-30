@@ -62,13 +62,13 @@ The type pairing matches the landing page: **Fraunces** for quiet headings, **Ou
 - **Today's glance**: a quiet card for the day's line, plus an Android home-screen widget, a lock-screen widget where the phone allows it, and a web shortcut
 - **Stay**: a black screen that keeps a chosen line visible, with calm music. Open it from the card in view, then swipe or choose from today's pack and favorites
 - **Music**: Calm Music starts when the app opens. Switch sanctuary songs or upload your own track from Home, Stay, or Settings
-- **Favorites, share, and voice** on each card, including a cream share card with the day's line. Auto-Play starts when the app opens, and Loop still applies
+- **Favorites, share, and voice** on each card. The share card follows the chosen card tint. Auto-Play starts when the app opens, and Loop still applies
 - **Daily session**: pick a focus, take one breath, then walk five affirmations for +20 XP and streak credit, once per day
 - **Reset moment** with calm, hype, focus, healing, and confidence intents, an optional 1, 3, or 5 minute timer, and sanctuary sounds, including the calm music loop
 - **Gentle progress**: XP and levels, streaks, daily quests, and a monthly session calendar
 - **Focus mode**, which quietens Home so the affirmation deck stays in front
 - **Inspirational board**: a photo, a gradient, or a muted looping video. Choices include Rain Window, Ocean Calm, Forest Light, Canopy Light, Campfire Glow, and Cosmic Drift
-- **Appearance**: light or dark theme, accent presets, and text backlight for busy backgrounds. Cards breathe with a soft glow, and a quiet field of light sits behind Home, Stay, Glance, and the daily session. Reduce Motion keeps those still.
+- **Appearance**: light or dark theme, accent presets, card text size, named card tints, and text backlight for busy backgrounds. Cards breathe with a soft glow, and a quiet field of light sits behind Home, Stay, Glance, and the daily session. Reduce Motion keeps those still. A first open shows one welcome card. Home returns to the same card in today's pack.
 - **Daily reminders** on Android and iOS
 - **Extra packs**: one free extra pack each day; further packs unlock through a rewarded ad on Android and iOS. Ads are skipped on the web
 - **YouImageFlip**, a companion image game, opened from Settings

@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:positive_phill/models/accent_preset.dart';
 import 'package:positive_phill/models/affirmation.dart';
+import 'package:positive_phill/models/card_look.dart';
+import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/widgets/affirmation_card.dart';
@@ -51,6 +53,8 @@ List<Shadow>? _shadowsOf(WidgetTester tester) =>
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    StorageService.cardTint.value = CardTint.theme;
+    StorageService.cardTextSize.value = CardTextSize.standard;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       const MethodChannel('flutter_tts'),
@@ -59,7 +63,8 @@ void main() {
   });
 
   for (final accent in AccentPreset.values) {
-    testWidgets('light mode (${accent.name}): no smudge shadow on dark card text',
+    testWidgets(
+        'light mode (${accent.name}): no smudge shadow on dark card text',
         (tester) async {
       await _pumpCard(tester,
           brightness: Brightness.light, backlight: true, accent: accent);
@@ -90,5 +95,24 @@ void main() {
     expect(find.byTooltip('Favorite'), findsOneWidget);
     expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.byTooltip('Speak'), findsOneWidget);
+  });
+
+  testWidgets('large card text starts at 28', (tester) async {
+    StorageService.cardTextSize.value = CardTextSize.large;
+    await _pumpCard(tester, brightness: Brightness.light, backlight: true);
+    expect(
+      tester.widget<Text>(find.text(_affirmation.text)).style?.fontSize,
+      28,
+    );
+  });
+
+  testWidgets('dusk tint uses light card text', (tester) async {
+    StorageService.cardTint.value = CardTint.dusk;
+    await _pumpCard(tester, brightness: Brightness.light, backlight: true);
+    expect(
+      tester.widget<Text>(find.text(_affirmation.text)).style?.color,
+      CardTint.dusk.ink(const ColorScheme.light()),
+    );
+    expect(_shadowsOf(tester), isNotNull);
   });
 }
