@@ -160,7 +160,10 @@ class _GlanceScreenState extends State<GlanceScreen> {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           OutlinedButton(
-                            onPressed: () => context.push(AppRoutes.stay),
+                            onPressed: () => context.push(
+                              AppRoutes.stay,
+                              extra: _line,
+                            ),
                             child: const Text("Stay with this line"),
                           ),
                           const SizedBox(height: AppSpacing.sm),

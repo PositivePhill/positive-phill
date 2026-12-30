@@ -60,7 +60,7 @@ The type pairing matches the landing page: **Fraunces** for quiet headings, **Ou
 - **Mood check-in** that suggests a matching category for the day’s pack
 - **Today’s energy** card with a stable line and lucky focus for the day
 - **Today's glance**: a quiet card for the day's line, plus an Android home-screen widget, a lock-screen widget where the phone allows it, and a web shortcut
-- **Stay**: a black screen that keeps today's line visible, with calm music
+- **Stay**: a black screen that keeps a chosen line visible, with calm music. Open it from the card in view, then swipe or choose from today's pack and favorites
 - **Music**: Calm Music starts when the app opens. Switch sanctuary songs or upload your own track from Home, Stay, or Settings
 - **Favorites, share, and voice** on each card, including a cream share card with the day's line. Auto-Play starts when the app opens, and Loop still applies
 - **Daily session**: pick a focus, take one breath, then walk five affirmations for +20 XP and streak credit, once per day
