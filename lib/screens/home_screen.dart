@@ -287,30 +287,23 @@ class _HomeScreenState extends State<HomeScreen> {
     StorageService.boardVideoPreset.value = preset;
   }
 
-  /// Readable header actions on bright video/image/gradient backdrops.
+  /// Slim header actions. Icons stay visible; they are not inside filled circles.
   Widget _homeHeaderIconButton({
     required BuildContext context,
     required IconData icon,
     required VoidCallback onPressed,
     required String tooltip,
-    Color? iconColor,
+    required Color color,
+    List<Shadow>? shadows,
   }) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgAlpha = isDark ? 0.4 : 0.78;
-    return Material(
-      color: scheme.surface.withValues(alpha: bgAlpha),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
-      surfaceTintColor: Colors.transparent,
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        icon: Icon(icon),
-        color: iconColor ?? scheme.onSurface,
-      ),
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      icon: Icon(icon, size: 22, shadows: shadows),
+      color: color,
     );
   }
 
@@ -855,7 +848,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     Positioned.fill(child: bgWidget),
                     if (hasCustomVideo && routeCurrent && !reduceMotion)
                       Positioned.fill(
-                        child: CustomLoopVideo(path: customVideo),
+                        child: CustomLoopVideo(
+                          key: ValueKey(customVideo),
+                          path: customVideo,
+                        ),
                       )
                     else if (videoChosen &&
                         routeCurrent &&
@@ -892,22 +888,48 @@ class _HomeScreenState extends State<HomeScreen> {
                           return Center(
                             child: ConstrainedBox(
                               constraints: BoxConstraints(maxWidth: lane),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: SingleChildScrollView(
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.lg),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        // ── 1. Header ─────────────────────
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Center(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        AppSpacing.sm,
+                                        AppSpacing.lg,
+                                        AppSpacing.xs,
+                                        0,
+                                      ),
+                                      child:
+                                          // ── 1. Header ─────────────────────
+                                          Builder(builder: (context) {
+                                        final headerInk = StorageService
+                                                    .homeTitleColor.value !=
+                                                null
+                                            ? Color(StorageService
+                                                .homeTitleColor.value!)
+                                            : needsReadabilityScrim
+                                                ? Colors.white
+                                                    .withValues(alpha: 0.98)
+                                                : colorScheme.onSurface;
+                                        final iconInk = needsReadabilityScrim
+                                            ? Colors.white
+                                                .withValues(alpha: 0.98)
+                                            : colorScheme.onSurface;
+                                        // Three compact 40px actions. Equal
+                                        // insets keep a custom title on the
+                                        // true center without covering them.
+                                        const iconCluster = 120.0;
+                                        return SizedBox(
+                                          height: 44,
+                                          child: Stack(
+                                            alignment: Alignment.center,
+                                            children: [
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: iconCluster,
+                                                ),
                                                 child: FittedBox(
                                                   fit: BoxFit.scaleDown,
                                                   alignment: Alignment.center,
@@ -918,23 +940,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     softWrap: false,
                                                     overflow:
                                                         TextOverflow.visible,
+                                                    textAlign: TextAlign.center,
                                                     style: textTheme
-                                                        .headlineMedium
+                                                        .headlineSmall
                                                         ?.copyWith(
-                                                      color: StorageService
-                                                                  .homeTitleColor
-                                                                  .value !=
-                                                              null
-                                                          ? Color(StorageService
-                                                              .homeTitleColor
-                                                              .value!)
-                                                          : needsReadabilityScrim
-                                                              ? Colors.white
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.98)
-                                                              : colorScheme
-                                                                  .onSurface,
+                                                      color: headerInk,
                                                       fontWeight:
                                                           FontWeight.w500,
                                                       shadows:
@@ -943,486 +953,544 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                            _homeHeaderIconButton(
-                                              context: context,
-                                              icon: Icons.favorite_border,
-                                              onPressed: () =>
-                                                  context.push('/favorites'),
-                                              tooltip: 'Saved Affirmations',
-                                            ),
-                                            _homeHeaderIconButton(
-                                              context: context,
-                                              icon: _zenMode
-                                                  ? Icons.self_improvement
-                                                  : Icons
-                                                      .self_improvement_outlined,
-                                              onPressed: _toggleZenMode,
-                                              iconColor: _zenMode
-                                                  ? colorScheme.primary
-                                                  : null,
-                                              tooltip: _zenMode
-                                                  ? 'Exit Focus Mode'
-                                                  : 'Enter Focus Mode',
-                                            ),
-                                            _homeHeaderIconButton(
-                                              context: context,
-                                              icon: Icons.settings,
-                                              onPressed: () =>
-                                                  context.push('/settings'),
-                                              tooltip: 'Settings',
-                                            ),
-                                          ],
-                                        ),
-
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.sm),
-                                          QuietHomeActions(
-                                            stayLine: _stayLine,
-                                            foreground: lightBusyHeadingColor ??
-                                                colorScheme.onSurface,
-                                            textShadows: readabilityShadows,
-                                          ),
-                                        ],
-
-                                        if (!_zenMode &&
-                                            !suppressPlainBackgroundTip &&
-                                            bgPreset ==
-                                                BackgroundGradientPreset
-                                                    .none) ...[
-                                          const SizedBox(height: AppSpacing.sm),
-                                          Material(
-                                            color: colorScheme
-                                                .surfaceContainerHighest
-                                                .withValues(alpha: 0.92),
-                                            borderRadius: BorderRadius.circular(
-                                                AppRadius.md),
-                                            child: InkWell(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppRadius.md),
-                                              onTap: () {
-                                                HapticsService.feedback(
-                                                    FeedbackType.selection);
-                                                context
-                                                    .push(AppRoutes.settings);
-                                              },
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 12,
-                                                ),
+                                              Align(
+                                                alignment:
+                                                    Alignment.centerRight,
                                                 child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
-                                                    Icon(
-                                                      Icons.wallpaper_outlined,
-                                                      color:
-                                                          colorScheme.primary,
+                                                    _homeHeaderIconButton(
+                                                      context: context,
+                                                      icon:
+                                                          Icons.favorite_border,
+                                                      onPressed: () => context
+                                                          .push('/favorites'),
+                                                      tooltip:
+                                                          'Saved Affirmations',
+                                                      color: iconInk,
+                                                      shadows:
+                                                          readabilityShadows,
                                                     ),
-                                                    const SizedBox(width: 12),
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(
-                                                            'Make this screen yours',
-                                                            style: textTheme
-                                                                .titleSmall
-                                                                ?.copyWith(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w600,
-                                                              color: colorScheme
-                                                                  .onSurface,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 2),
-                                                          Text(
-                                                            'Add a background image',
-                                                            style: textTheme
-                                                                .bodySmall
-                                                                ?.copyWith(
-                                                              color: colorScheme
-                                                                  .onSurfaceVariant,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
+                                                    _homeHeaderIconButton(
+                                                      context: context,
+                                                      icon: _zenMode
+                                                          ? Icons
+                                                              .self_improvement
+                                                          : Icons
+                                                              .self_improvement_outlined,
+                                                      onPressed: _toggleZenMode,
+                                                      tooltip: _zenMode
+                                                          ? 'Exit Focus Mode'
+                                                          : 'Enter Focus Mode',
+                                                      color: _zenMode
+                                                          ? colorScheme
+                                                              .secondary
+                                                          : iconInk,
+                                                      shadows:
+                                                          readabilityShadows,
                                                     ),
-                                                    Icon(
-                                                      Icons.chevron_right,
-                                                      color: colorScheme
-                                                          .onSurfaceVariant,
+                                                    _homeHeaderIconButton(
+                                                      context: context,
+                                                      icon: Icons.settings,
+                                                      onPressed: () => context
+                                                          .push('/settings'),
+                                                      tooltip: 'Settings',
+                                                      color: iconInk,
+                                                      shadows:
+                                                          readabilityShadows,
                                                     ),
                                                   ],
                                                 ),
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                        ],
+                                        );
+                                      }),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16 + AppSpacing.lg,
+                                        0,
+                                        16 + AppSpacing.lg,
+                                        AppSpacing.lg,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (!_zenMode) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.sm),
+                                            QuietHomeActions(
+                                              stayLine: _stayLine,
+                                              foreground:
+                                                  lightBusyHeadingColor ??
+                                                      colorScheme.onSurface,
+                                              textShadows: readabilityShadows,
+                                            ),
+                                          ],
 
-                                        // ── 2. Daily theme, open over the room ─
-                                        if (_dailyTheme.isNotEmpty) ...[
-                                          const SizedBox(height: AppSpacing.md),
-                                          Semantics(
-                                            button: true,
-                                            label: "Today's line",
-                                            child: InkWell(
+                                          if (!_zenMode &&
+                                              !suppressPlainBackgroundTip &&
+                                              bgPreset ==
+                                                  BackgroundGradientPreset
+                                                      .none) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.sm),
+                                            Material(
+                                              color: colorScheme
+                                                  .surfaceContainerHighest
+                                                  .withValues(alpha: 0.92),
                                               borderRadius:
                                                   BorderRadius.circular(
                                                       AppRadius.md),
-                                              onTap: () {
-                                                HapticsService.feedback(
-                                                    FeedbackType.selection);
-                                                context.push(AppRoutes.glance);
-                                              },
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  vertical: AppSpacing.sm,
-                                                  horizontal: AppSpacing.sm,
-                                                ),
-                                                child: AnimatedSwitcher(
-                                                  duration:
-                                                      ReduceMotion.of(context)
-                                                          ? Duration.zero
-                                                          : const Duration(
-                                                              milliseconds:
-                                                                  300),
-                                                  child: Text(
-                                                    key: ValueKey(_dailyTheme),
-                                                    _dailyTheme,
-                                                    textAlign: TextAlign.center,
-                                                    style: textTheme.titleMedium
-                                                        ?.copyWith(
-                                                      color:
-                                                          lightBusyHeadingColor ??
-                                                              colorScheme
-                                                                  .onSurface,
-                                                      fontStyle:
-                                                          FontStyle.italic,
-                                                      height: 1.4,
-                                                      shadows:
-                                                          readabilityShadows,
-                                                    ),
+                                              child: InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppRadius.md),
+                                                onTap: () {
+                                                  HapticsService.feedback(
+                                                      FeedbackType.selection);
+                                                  context
+                                                      .push(AppRoutes.settings);
+                                                },
+                                                child: Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 16,
+                                                    vertical: 12,
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons
+                                                            .wallpaper_outlined,
+                                                        color:
+                                                            colorScheme.primary,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          children: [
+                                                            Text(
+                                                              'Make this screen yours',
+                                                              style: textTheme
+                                                                  .titleSmall
+                                                                  ?.copyWith(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: colorScheme
+                                                                    .onSurface,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                                height: 2),
+                                                            Text(
+                                                              'Add a background image',
+                                                              style: textTheme
+                                                                  .bodySmall
+                                                                  ?.copyWith(
+                                                                color: colorScheme
+                                                                    .onSurfaceVariant,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      Icon(
+                                                        Icons.chevron_right,
+                                                        color: colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                    ],
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
 
-                                        // ── 3. Category chips + deck ────────
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.md),
-                                          CategorySelector(
-                                            selectedCategory: _selectedCategory,
-                                            onCategoryChanged:
-                                                _onCategoryChanged,
-                                            elevatedChipSurface:
-                                                needsReadabilityScrim,
-                                          ),
-                                        ] else ...[
-                                          const SizedBox(height: AppSpacing.lg),
-                                        ],
-
-                                        const SizedBox(height: AppSpacing.md),
-                                        SizedBox(
-                                          height: 300,
-                                          child: _currentPack.isEmpty
-                                              ? Center(
-                                                  child: Text(
-                                                    'No affirmations available',
-                                                    style: textTheme.bodyMedium,
+                                          // ── 2. Daily theme, open over the room ─
+                                          if (_dailyTheme.isNotEmpty) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.md),
+                                            Semantics(
+                                              button: true,
+                                              label: "Today's line",
+                                              child: InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppRadius.md),
+                                                onTap: () {
+                                                  HapticsService.feedback(
+                                                      FeedbackType.selection);
+                                                  context
+                                                      .push(AppRoutes.glance);
+                                                },
+                                                child: Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    vertical: AppSpacing.sm,
+                                                    horizontal: AppSpacing.sm,
                                                   ),
-                                                )
-                                              : ScrollConfiguration(
-                                                  behavior:
-                                                      const AppScrollBehavior(),
-                                                  child: NotificationListener<
-                                                      ScrollNotification>(
-                                                    onNotification:
-                                                        (notification) {
-                                                      if (notification
-                                                              is ScrollEndNotification &&
-                                                          notification.depth ==
-                                                              0) {
-                                                        _scheduleDeckSnap();
-                                                      }
-                                                      return false;
-                                                    },
-                                                    child: Listener(
-                                                      onPointerUp: (_) =>
-                                                          _scheduleDeckSnap(),
-                                                      onPointerCancel: (_) =>
-                                                          _scheduleDeckSnap(),
-                                                      child: PageView.builder(
-                                                        controller:
-                                                            _pageController,
-                                                        pageSnapping: true,
-                                                        physics:
-                                                            const PageScrollPhysics(
-                                                          parent:
-                                                              ClampingScrollPhysics(),
-                                                        ),
-                                                        itemCount:
-                                                            _currentPack.length,
-                                                        onPageChanged:
-                                                            _onPageChanged,
-                                                        itemBuilder:
-                                                            (context, index) {
-                                                          return AffirmationCard(
-                                                            affirmation:
-                                                                _currentPack[
-                                                                    index],
-                                                            textBacklightEnabled:
-                                                                textBacklight,
-                                                            shareSubtitle: _selectedCategory
-                                                                    ?.displayName ??
-                                                                (_currentPack[
-                                                                            index]
-                                                                        .categories
-                                                                        .isNotEmpty
-                                                                    ? _currentPack[
-                                                                            index]
-                                                                        .categories
-                                                                        .first
-                                                                        .displayName
-                                                                    : null),
-                                                            onSpeakWillStart:
-                                                                _onManualSpeakWillStart,
-                                                            onSpeakStopped:
-                                                                _onManualSpeakStopped,
-                                                            onSpeakFinished:
-                                                                _onManualSpeakFinished,
-                                                          );
-                                                        },
+                                                  child: AnimatedSwitcher(
+                                                    duration:
+                                                        ReduceMotion.of(context)
+                                                            ? Duration.zero
+                                                            : const Duration(
+                                                                milliseconds:
+                                                                    300),
+                                                    child: Text(
+                                                      key:
+                                                          ValueKey(_dailyTheme),
+                                                      _dailyTheme,
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: textTheme
+                                                          .headlineSmall
+                                                          ?.copyWith(
+                                                        color:
+                                                            lightBusyHeadingColor ??
+                                                                colorScheme
+                                                                    .onSurface,
+                                                        height: 1.35,
+                                                        shadows:
+                                                            readabilityShadows,
                                                       ),
                                                     ),
                                                   ),
                                                 ),
-                                        ),
+                                              ),
+                                            ),
+                                          ],
 
-                                        const SizedBox(height: AppSpacing.sm),
-                                        Center(
-                                          child: ValueListenableBuilder<int>(
-                                            valueListenable: _pageIndex,
-                                            builder: (context, page, _) {
-                                              return Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: List.generate(
-                                                  _currentPack.length > 10
-                                                      ? 10
-                                                      : _currentPack.length,
-                                                  (i) => Container(
-                                                    margin: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 4),
-                                                    width: 8,
-                                                    height: 8,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: page == i
-                                                          ? (needsReadabilityScrim
-                                                              ? Colors.white
-                                                              : colorScheme
-                                                                  .primary)
-                                                          : (needsReadabilityScrim
-                                                              ? Colors.white
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.38)
-                                                              : colorScheme
-                                                                  .outline
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.3)),
+                                          // ── 3. Category chips + deck ────────
+                                          if (!_zenMode) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.md),
+                                            CategorySelector(
+                                              selectedCategory:
+                                                  _selectedCategory,
+                                              onCategoryChanged:
+                                                  _onCategoryChanged,
+                                              elevatedChipSurface:
+                                                  needsReadabilityScrim,
+                                            ),
+                                          ] else ...[
+                                            const SizedBox(
+                                                height: AppSpacing.lg),
+                                          ],
+
+                                          const SizedBox(height: AppSpacing.md),
+                                          SizedBox(
+                                            height: 300,
+                                            child: _currentPack.isEmpty
+                                                ? Center(
+                                                    child: Text(
+                                                      'No affirmations available',
+                                                      style:
+                                                          textTheme.bodyMedium,
+                                                    ),
+                                                  )
+                                                : ScrollConfiguration(
+                                                    behavior:
+                                                        const AppScrollBehavior(),
+                                                    child: NotificationListener<
+                                                        ScrollNotification>(
+                                                      onNotification:
+                                                          (notification) {
+                                                        if (notification
+                                                                is ScrollEndNotification &&
+                                                            notification
+                                                                    .depth ==
+                                                                0) {
+                                                          _scheduleDeckSnap();
+                                                        }
+                                                        return false;
+                                                      },
+                                                      child: Listener(
+                                                        onPointerUp: (_) =>
+                                                            _scheduleDeckSnap(),
+                                                        onPointerCancel: (_) =>
+                                                            _scheduleDeckSnap(),
+                                                        child: PageView.builder(
+                                                          controller:
+                                                              _pageController,
+                                                          pageSnapping: true,
+                                                          physics:
+                                                              const PageScrollPhysics(
+                                                            parent:
+                                                                ClampingScrollPhysics(),
+                                                          ),
+                                                          itemCount:
+                                                              _currentPack
+                                                                  .length,
+                                                          onPageChanged:
+                                                              _onPageChanged,
+                                                          itemBuilder:
+                                                              (context, index) {
+                                                            return AffirmationCard(
+                                                              affirmation:
+                                                                  _currentPack[
+                                                                      index],
+                                                              textBacklightEnabled:
+                                                                  textBacklight,
+                                                              shareSubtitle: _selectedCategory
+                                                                      ?.displayName ??
+                                                                  (_currentPack[
+                                                                              index]
+                                                                          .categories
+                                                                          .isNotEmpty
+                                                                      ? _currentPack[
+                                                                              index]
+                                                                          .categories
+                                                                          .first
+                                                                          .displayName
+                                                                      : null),
+                                                              onSpeakWillStart:
+                                                                  _onManualSpeakWillStart,
+                                                              onSpeakStopped:
+                                                                  _onManualSpeakStopped,
+                                                              onSpeakFinished:
+                                                                  _onManualSpeakFinished,
+                                                            );
+                                                          },
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                              );
-                                            },
                                           ),
-                                        ),
-                                        if (context.select<TtsProvider, bool>(
-                                            (t) => t.autoPlay)) ...[
+
                                           const SizedBox(height: AppSpacing.sm),
                                           Center(
-                                            child: TextButton.icon(
-                                              onPressed: () {
-                                                HapticsService.feedback(
-                                                    FeedbackType.selection);
-                                                if (_autoPlayActive) {
-                                                  _pauseAutoPlay();
-                                                } else {
-                                                  _resumeAutoPlay();
-                                                }
-                                              },
-                                              icon: Icon(
-                                                _autoPlayActive
-                                                    ? Icons.pause_rounded
-                                                    : Icons.play_arrow_rounded,
-                                                color: needsReadabilityScrim
-                                                    ? Colors.white
-                                                    : colorScheme.primary,
-                                              ),
-                                              label: Text(
-                                                _autoPlayActive
-                                                    ? 'Pause Auto-Play'
-                                                    : 'Resume Auto-Play',
-                                                style: TextStyle(
-                                                  color: needsReadabilityScrim
-                                                      ? Colors.white
-                                                      : colorScheme.primary,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-
-                                        // ── 4. Session actions, high contrast ─
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.md),
-                                          FilledButton.icon(
-                                            onPressed: () =>
-                                                context.push('/session'),
-                                            icon:
-                                                const Icon(Icons.spa_outlined),
-                                            label: const Text(
-                                                'Start Daily Session'),
-                                            style: FilledButton.styleFrom(
-                                              minimumSize:
-                                                  const Size.fromHeight(50),
-                                              backgroundColor:
-                                                  needsReadabilityScrim
-                                                      ? Colors.white
-                                                      : colorScheme.primary,
-                                              foregroundColor:
-                                                  needsReadabilityScrim
-                                                      ? const Color(0xFF1A1730)
-                                                      : colorScheme.onPrimary,
-                                              textStyle: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        AppRadius.md),
-                                              ),
-                                            ),
-                                          ),
-                                          Center(
-                                            child: TextButton(
-                                              onPressed: _onGetMore,
-                                              child: Text(
-                                                'Get more affirmations',
-                                                style: TextStyle(
-                                                  color: needsReadabilityScrim
-                                                      ? Colors.white
-                                                      : colorScheme.primary,
-                                                  shadows: readabilityShadows,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-
-                                        // ── 5. Today stays closed until asked ─
-                                        if (!_zenMode) ...[
-                                          const SizedBox(height: AppSpacing.sm),
-                                          Center(
-                                            child: TextButton(
-                                              onPressed: () {
-                                                HapticsService.feedback(
-                                                    FeedbackType.selection);
-                                                setState(() =>
-                                                    _todayOpen = !_todayOpen);
-                                              },
-                                              child: Text(
-                                                _todayOpen
-                                                    ? 'Hide today'
-                                                    : 'Today',
-                                                style: TextStyle(
-                                                  color:
-                                                      lightBusyHeadingColor ??
-                                                          colorScheme.primary,
-                                                  shadows: readabilityShadows,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          if (_todayOpen) ...[
-                                            const SizedBox(
-                                                height: AppSpacing.md),
-                                            HomePanel(
-                                              id: 'mood',
-                                              child: MoodBar(
-                                                selectedMood: _selectedMood,
-                                                onMoodSelected: _onMoodSelected,
-                                                textShadows: readabilityShadows,
-                                                sectionTitleColor:
-                                                    lightBusyHeadingColor,
-                                                chipElevatedSurface:
-                                                    needsReadabilityScrim,
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                                height: AppSpacing.md),
-                                            const HomePanel(
-                                              id: 'energy',
-                                              child: DailyFortuneCard(),
-                                            ),
-                                            const SizedBox(
-                                                height: AppSpacing.lg),
-                                            HomePanel(
-                                              id: 'progress',
-                                              child: Column(
-                                                children: [
-                                                  XpProgressBar(
-                                                      progress: userProvider
-                                                          .progress),
-                                                  const SizedBox(
-                                                      height: AppSpacing.md),
-                                                  StreakDisplay(
-                                                    streak: userProvider
-                                                        .progress.streak,
-                                                    textShadows:
-                                                        readabilityShadows,
-                                                    stressedBackdrop:
-                                                        needsReadabilityScrim,
+                                            child: ValueListenableBuilder<int>(
+                                              valueListenable: _pageIndex,
+                                              builder: (context, page, _) {
+                                                return Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: List.generate(
+                                                    _currentPack.length > 10
+                                                        ? 10
+                                                        : _currentPack.length,
+                                                    (i) => Container(
+                                                      margin: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 4),
+                                                      width: 8,
+                                                      height: 8,
+                                                      decoration: BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color: page == i
+                                                            ? (needsReadabilityScrim
+                                                                ? Colors.white
+                                                                : colorScheme
+                                                                    .primary)
+                                                            : (needsReadabilityScrim
+                                                                ? Colors.white
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.38)
+                                                                : colorScheme
+                                                                    .outline
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.3)),
+                                                      ),
+                                                    ),
                                                   ),
-                                                ],
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          if (context.select<TtsProvider, bool>(
+                                              (t) => t.autoPlay)) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.sm),
+                                            Center(
+                                              child: TextButton.icon(
+                                                onPressed: () {
+                                                  HapticsService.feedback(
+                                                      FeedbackType.selection);
+                                                  if (_autoPlayActive) {
+                                                    _pauseAutoPlay();
+                                                  } else {
+                                                    _resumeAutoPlay();
+                                                  }
+                                                },
+                                                icon: Icon(
+                                                  _autoPlayActive
+                                                      ? Icons.pause_rounded
+                                                      : Icons
+                                                          .play_arrow_rounded,
+                                                  color: needsReadabilityScrim
+                                                      ? Colors.white
+                                                      : colorScheme.primary,
+                                                ),
+                                                label: Text(
+                                                  _autoPlayActive
+                                                      ? 'Pause Auto-Play'
+                                                      : 'Resume Auto-Play',
+                                                  style: TextStyle(
+                                                    color: needsReadabilityScrim
+                                                        ? Colors.white
+                                                        : colorScheme.primary,
+                                                  ),
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(
-                                                height: AppSpacing.lg),
-                                            const HomePanel(
-                                              id: 'quests',
-                                              child: DailyQuestCard(),
-                                            ),
-                                            const SizedBox(
-                                                height: AppSpacing.lg),
-                                            HomePanel(
-                                              id: 'calendar',
-                                              child: StreakHeatmap(
-                                                  completedDates:
-                                                      completedDates),
-                                            ),
-                                            const RestoreHomePanelsButton(),
                                           ],
-                                          const SizedBox(height: AppSpacing.lg),
-                                        ] else ...[
-                                          const SizedBox(height: AppSpacing.xl),
+
+                                          // ── 4. Session actions, high contrast ─
+                                          if (!_zenMode) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.md),
+                                            FilledButton.icon(
+                                              onPressed: () =>
+                                                  context.push('/session'),
+                                              icon: const Icon(
+                                                  Icons.spa_outlined),
+                                              label: const Text(
+                                                  'Start Daily Session'),
+                                              style: FilledButton.styleFrom(
+                                                minimumSize:
+                                                    const Size.fromHeight(50),
+                                                backgroundColor:
+                                                    needsReadabilityScrim
+                                                        ? Colors.white
+                                                        : colorScheme.primary,
+                                                foregroundColor:
+                                                    needsReadabilityScrim
+                                                        ? const Color(
+                                                            0xFF1A1730)
+                                                        : colorScheme.onPrimary,
+                                                textStyle: const TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppRadius.md),
+                                                ),
+                                              ),
+                                            ),
+                                            Center(
+                                              child: TextButton(
+                                                onPressed: _onGetMore,
+                                                child: Text(
+                                                  'Get more affirmations',
+                                                  style: TextStyle(
+                                                    color: needsReadabilityScrim
+                                                        ? Colors.white
+                                                        : colorScheme.primary,
+                                                    shadows: readabilityShadows,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+
+                                          // ── 5. Today stays closed until asked ─
+                                          if (!_zenMode) ...[
+                                            const SizedBox(
+                                                height: AppSpacing.sm),
+                                            Center(
+                                              child: TextButton(
+                                                onPressed: () {
+                                                  HapticsService.feedback(
+                                                      FeedbackType.selection);
+                                                  setState(() =>
+                                                      _todayOpen = !_todayOpen);
+                                                },
+                                                child: Text(
+                                                  _todayOpen
+                                                      ? 'Hide today'
+                                                      : 'Today',
+                                                  style: TextStyle(
+                                                    color:
+                                                        lightBusyHeadingColor ??
+                                                            colorScheme.primary,
+                                                    shadows: readabilityShadows,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            if (_todayOpen) ...[
+                                              const SizedBox(
+                                                  height: AppSpacing.md),
+                                              HomePanel(
+                                                id: 'mood',
+                                                child: MoodBar(
+                                                  selectedMood: _selectedMood,
+                                                  onMoodSelected:
+                                                      _onMoodSelected,
+                                                  textShadows:
+                                                      readabilityShadows,
+                                                  sectionTitleColor:
+                                                      lightBusyHeadingColor,
+                                                  chipElevatedSurface:
+                                                      needsReadabilityScrim,
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                  height: AppSpacing.md),
+                                              const HomePanel(
+                                                id: 'energy',
+                                                child: DailyFortuneCard(),
+                                              ),
+                                              const SizedBox(
+                                                  height: AppSpacing.lg),
+                                              HomePanel(
+                                                id: 'progress',
+                                                child: Column(
+                                                  children: [
+                                                    XpProgressBar(
+                                                        progress: userProvider
+                                                            .progress),
+                                                    const SizedBox(
+                                                        height: AppSpacing.md),
+                                                    StreakDisplay(
+                                                      streak: userProvider
+                                                          .progress.streak,
+                                                      textShadows:
+                                                          readabilityShadows,
+                                                      stressedBackdrop:
+                                                          needsReadabilityScrim,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                  height: AppSpacing.lg),
+                                              const HomePanel(
+                                                id: 'quests',
+                                                child: DailyQuestCard(),
+                                              ),
+                                              const SizedBox(
+                                                  height: AppSpacing.lg),
+                                              HomePanel(
+                                                id: 'calendar',
+                                                child: StreakHeatmap(
+                                                    completedDates:
+                                                        completedDates),
+                                              ),
+                                              const RestoreHomePanelsButton(),
+                                            ],
+                                            const SizedBox(
+                                                height: AppSpacing.lg),
+                                          ] else ...[
+                                            const SizedBox(
+                                                height: AppSpacing.xl),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -1479,8 +1547,9 @@ class CategorySelector extends StatefulWidget {
   final Future<void> Function(AffirmationCategory?) onCategoryChanged;
   final bool elevatedChipSurface;
 
-  /// Chips wrap at every Home width so none stay clipped off the row.
-  static const double wrapBreakpoint = 0;
+  /// Home's content lane stays under this width, so categories scroll in one
+  /// row and the room stays visible. Wider test surfaces can still wrap.
+  static const double wrapBreakpoint = 640;
 
   const CategorySelector({
     super.key,

@@ -21,6 +21,8 @@ Future<String?> localMediaUrl(String kind) async => null;
 
 Future<void> clearLocalMedia(String kind) async {}
 
+void revokeLocalMediaUrl(String? url) {}
+
 Future<void> restoreCustomMediaUrls() async {}
 
 Future<void> saveLocalMediaBytes({

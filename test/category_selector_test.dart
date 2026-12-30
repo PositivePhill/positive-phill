@@ -63,6 +63,21 @@ Future<_PageState> _pump(
   return tester.state<_PageState>(find.byType(_Page));
 }
 
+void _expectScrollRow(WidgetTester tester) {
+  expect(
+      find.descendant(
+        of: find.byType(CategorySelector),
+        matching: find.byType(Wrap),
+      ),
+      findsNothing);
+  expect(find.byKey(const ValueKey('category-scroll-hint')), findsOneWidget);
+
+  final selector = tester.getRect(find.byType(CategorySelector));
+  final all = tester.getRect(find.text('All'));
+  expect(all.left, greaterThanOrEqualTo(selector.left));
+  expect(all.right, lessThanOrEqualTo(selector.right));
+}
+
 void _expectAllChipsVisible(WidgetTester tester) {
   expect(
       find.descendant(
@@ -86,15 +101,14 @@ void main() {
   setUpAll(loadRealisticFont);
 
   group('mobile width (360px)', () {
-    testWidgets('all chips wrap into view with no clipped category',
-        (tester) async {
+    testWidgets('categories stay in one scrolling row', (tester) async {
       final page = ScrollController();
       await _pump(tester, width: 360, page: page);
-      _expectAllChipsVisible(tester);
+      _expectScrollRow(tester);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('selecting a wrapped category keeps page offset stable',
+    testWidgets('selecting a scrolled category keeps page offset stable',
         (tester) async {
       final page = ScrollController();
       final state = await _pump(tester, width: 360, page: page);
@@ -114,7 +128,12 @@ void main() {
         (tester) async {
       final page = ScrollController();
       final state = await _pump(tester, width: 360, page: page);
-      await tester.tap(find.text(_label(AffirmationCategory.confidence)));
+      final confidence = find.text(_label(AffirmationCategory.confidence));
+      await tester.ensureVisible(confidence);
+      await tester.pumpAndSettle();
+      await tester.tap(confidence);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('All'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
@@ -133,11 +152,15 @@ void main() {
   });
 
   group('home lane width (560px)', () {
-    testWidgets('Healing and the other chips stay fully visible',
+    testWidgets('Home lane keeps categories in one scrolling row',
         (tester) async {
       final page = ScrollController();
       await _pump(tester, width: 560, page: page);
-      _expectAllChipsVisible(tester);
+      _expectScrollRow(tester);
+      final healing = find.text(_label(AffirmationCategory.healing));
+      await tester.ensureVisible(healing);
+      await tester.pumpAndSettle();
+      expect(healing, findsOneWidget);
     });
   });
 

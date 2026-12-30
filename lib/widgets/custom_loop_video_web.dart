@@ -43,6 +43,19 @@ class _CustomLoopVideoState extends State<CustomLoopVideo> {
   }
 
   @override
+  void didUpdateWidget(covariant CustomLoopVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path == widget.path) return;
+    final video = _video;
+    if (video == null) return;
+    video
+      ..pause()
+      ..src = widget.path
+      ..load();
+    video.play();
+  }
+
+  @override
   void dispose() {
     _video?.pause();
     super.dispose();

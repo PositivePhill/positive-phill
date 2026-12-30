@@ -27,6 +27,10 @@ class QuietHomeActions extends StatelessWidget {
     final ink = foreground ?? colorScheme.onSurface;
     final sanctuary = context.watch<SanctuaryAudioProvider>();
     final musicPlaying = sanctuary.isPlaying;
+    final onBusyRoom = ink.computeLuminance() > 0.7;
+    final pill = onBusyRoom
+        ? Colors.white.withValues(alpha: 0.18)
+        : colorScheme.surface.withValues(alpha: 0.78);
 
     return Row(
       children: [
@@ -37,9 +41,11 @@ class QuietHomeActions extends StatelessWidget {
             tooltip: 'Open a short reset',
             foreground: ink,
             textShadows: textShadows,
+            pill: pill,
             onTap: () => context.push(AppRoutes.rescue),
           ),
         ),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _QuietAction(
             icon: Icons.nightlight_round,
@@ -47,6 +53,7 @@ class QuietHomeActions extends StatelessWidget {
             tooltip: 'Stay with a line',
             foreground: ink,
             textShadows: textShadows,
+            pill: pill,
             onTap: () {
               final chosen = stayLine?.trim();
               context.push(
@@ -56,6 +63,7 @@ class QuietHomeActions extends StatelessWidget {
             },
           ),
         ),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: _QuietAction(
             icon: musicPlaying
@@ -65,6 +73,7 @@ class QuietHomeActions extends StatelessWidget {
             tooltip: musicPlaying ? 'Music is playing' : 'Music',
             foreground: musicPlaying ? colorScheme.secondary : ink,
             textShadows: textShadows,
+            pill: pill,
             onTap: () => showSanctuarySoundsSheet(context),
           ),
         ),
@@ -79,6 +88,7 @@ class _QuietAction extends StatelessWidget {
     required this.label,
     required this.tooltip,
     required this.foreground,
+    required this.pill,
     required this.onTap,
     this.textShadows,
   });
@@ -87,6 +97,7 @@ class _QuietAction extends StatelessWidget {
   final String label;
   final String tooltip;
   final Color foreground;
+  final Color pill;
   final List<Shadow>? textShadows;
   final VoidCallback onTap;
 
@@ -98,30 +109,40 @@ class _QuietAction extends StatelessWidget {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: () {
-            HapticsService.feedback(FeedbackType.selection);
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: foreground, size: 22),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w500,
-                    shadows: textShadows,
+        child: Material(
+          color: pill,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              HapticsService.feedback(FeedbackType.selection);
+              onTap();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 10,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: foreground, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: FontWeight.w500,
+                        shadows: textShadows,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

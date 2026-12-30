@@ -103,7 +103,10 @@ class _BoardRoomBackgroundState extends State<BoardRoomBackground> {
               children: [
                 bgWidget,
                 if (hasCustomVideo && routeCurrent && !reduceMotion)
-                  CustomLoopVideo(path: customVideo)
+                  CustomLoopVideo(
+                    key: ValueKey(customVideo),
+                    path: customVideo,
+                  )
                 else if (showVideo)
                   BoardVideoBackground(
                     key: ValueKey('room-video-${videoPreset.name}'),
