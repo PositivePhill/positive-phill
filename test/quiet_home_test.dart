@@ -94,6 +94,16 @@ void main() {
     final line = await tester.runAsync(() => GlanceService().todaysLine());
     expect(line, isNotNull);
     expect(find.text(line!), findsWidgets);
+
+    final title = tester.getRect(find.text('Positive Phill'));
+    expect(title.center.dx, closeTo(195, 8),
+        reason: 'custom Home title stays on the screen center');
+    expect(find.byTooltip('Saved Affirmations'), findsOneWidget);
+    expect(find.byTooltip('Enter Focus Mode'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.text('Favorite'), findsWidgets);
+    expect(find.text('Share'), findsWidgets);
+    expect(find.text('Listen'), findsWidgets);
   });
 
   testWidgets('choosing a category keeps the same day line', (tester) async {

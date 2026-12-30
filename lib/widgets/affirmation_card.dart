@@ -299,49 +299,53 @@ class _AffirmationCardState extends State<AffirmationCard>
                     if (widget.showActions) ...[
                       const SizedBox(height: AppSpacing.md),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          ScaleTransition(
-                            scale: _scaleAnimation,
-                            child: IconButton(
-                              onPressed: _onFavorite,
-                              icon: Icon(
-                                isFavorite
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: isFavorite
-                                    ? Colors.red
-                                    : colorScheme.primary,
-                                size: 30,
+                          Expanded(
+                            child: ScaleTransition(
+                              scale: _scaleAnimation,
+                              child: _CardAction(
+                                tooltip: 'Favorite',
+                                label: 'Favorite',
+                                onPressed: _onFavorite,
+                                icon: Icon(
+                                  isFavorite
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                  color: isFavorite
+                                      ? Colors.red
+                                      : colorScheme.primary,
+                                  size: 26,
+                                ),
                               ),
-                              tooltip: 'Favorite',
                             ),
                           ),
-                          // Gaps shrink on narrow cards (320px) so the 48px tap
-                          // targets never overflow.
-                          const Flexible(child: SizedBox(width: AppSpacing.md)),
-                          IconButton(
-                            onPressed: _onShare,
-                            icon: Icon(
-                              Icons.share_rounded,
-                              color: colorScheme.primary,
-                              size: 26,
+                          Expanded(
+                            child: _CardAction(
+                              tooltip: 'Share',
+                              label: 'Share',
+                              onPressed: _onShare,
+                              icon: Icon(
+                                Icons.share_rounded,
+                                color: colorScheme.primary,
+                                size: 24,
+                              ),
                             ),
-                            tooltip: 'Share',
                           ),
-                          const Flexible(child: SizedBox(width: AppSpacing.md)),
-                          IconButton(
-                            onPressed: _onSpeak,
-                            icon: Icon(
-                              isThisCardSpeaking
-                                  ? Icons.stop_rounded
-                                  : Icons.volume_up_rounded,
-                              color: isThisCardSpeaking
-                                  ? colorScheme.tertiary
-                                  : colorScheme.primary,
-                              size: 26,
+                          Expanded(
+                            child: _CardAction(
+                              tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
+                              label: isThisCardSpeaking ? 'Stop' : 'Listen',
+                              onPressed: _onSpeak,
+                              icon: Icon(
+                                isThisCardSpeaking
+                                    ? Icons.stop_rounded
+                                    : Icons.volume_up_rounded,
+                                color: isThisCardSpeaking
+                                    ? colorScheme.tertiary
+                                    : colorScheme.primary,
+                                size: 24,
+                              ),
                             ),
-                            tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
                           ),
                         ],
                       ),
@@ -353,6 +357,54 @@ class _AffirmationCardState extends State<AffirmationCard>
           ),
         );
       },
+    );
+  }
+}
+
+class _CardAction extends StatelessWidget {
+  const _CardAction({
+    required this.tooltip,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final String label;
+  final Widget icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 32, child: Center(child: icon)),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

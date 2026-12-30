@@ -13,6 +13,9 @@ external JSPromise<JSString?> _loadUrl(JSString kind);
 @JS('ppMedia.clear')
 external JSPromise<JSAny?> _clear(JSString kind);
 
+@JS('ppMedia.revokeUrl')
+external void _revokeUrl(JSString url);
+
 Future<void> saveLocalMediaBytes({
   required String kind,
   required Uint8List bytes,
@@ -36,6 +39,11 @@ Future<String?> localMediaUrl(String kind) async {
 
 Future<void> clearLocalMedia(String kind) async {
   await _clear(kind.toJS).toDart;
+}
+
+void revokeLocalMediaUrl(String? url) {
+  if (url == null || url.isEmpty) return;
+  _revokeUrl(url.toJS);
 }
 
 Future<void> restoreCustomMediaUrls() async {

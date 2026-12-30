@@ -230,12 +230,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return;
       }
       if (kIsWeb) {
+        final previous = StorageService.customVideoWebUrl.value;
         await saveLocalMediaBytes(
           kind: 'video',
           bytes: bytes,
           mime: 'video/mp4',
         );
-        StorageService.customVideoWebUrl.value = await localMediaUrl('video');
+        final next = await localMediaUrl('video');
+        StorageService.customVideoWebUrl.value = next;
+        if (previous != null && previous != next) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            revokeLocalMediaUrl(previous);
+          });
+        }
       } else {
         final ext = picked.path.contains('.')
             ? '.${picked.path.split('.').last}'
@@ -263,9 +270,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _clearCustomVideo() async {
+    final previous = StorageService.customVideoWebUrl.value;
     await _storage.setCustomVideoPath(null);
     StorageService.customVideoWebUrl.value = null;
     await clearLocalMedia('video');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      revokeLocalMediaUrl(previous);
+    });
     if (mounted) setState(() {});
   }
 
@@ -828,7 +839,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       leading: Icon(Icons.video_library_outlined,
                           color: colorScheme.primary),
                       title: const Text('Board video'),
-                      subtitle: const Text('Upload your own looping video'),
+                      subtitle:
+                          const Text('A new upload replaces the current video'),
                       trailing: (StorageService.customVideoPath.value != null ||
                               StorageService.customVideoWebUrl.value != null)
                           ? IconButton(
