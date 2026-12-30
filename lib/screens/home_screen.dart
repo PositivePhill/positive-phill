@@ -375,13 +375,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadDailyContent() async {
     await AffirmationsService.preload();
-    final seed = DateTime.now().millisecondsSinceEpoch;
     final pack =
         await _affirmationsService.getDailyPack(category: _selectedCategory);
+    final line = await GlanceService().todaysLine();
     if (!mounted) return;
     setState(() {
-      _dailyTheme = _affirmationsService.getRandomMessage(
-          category: _selectedCategory, seed: seed);
+      _dailyTheme = line;
       _currentPack = pack;
     });
     setState(() => _readyForAutoRead = true);
@@ -566,8 +565,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() {
       _selectedCategory = category;
-      _dailyTheme =
-          _affirmationsService.getRandomMessage(category: category, seed: seed);
       _currentPack = pack;
       _currentPage = 0;
       _pageIndex.value = 0;

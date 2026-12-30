@@ -9,6 +9,7 @@ import 'package:positive_phill/providers/tts_provider.dart';
 import 'package:positive_phill/providers/user_provider.dart';
 import 'package:positive_phill/screens/home_screen.dart';
 import 'package:positive_phill/services/affirmations_service.dart';
+import 'package:positive_phill/services/glance_service.dart';
 import 'package:positive_phill/services/storage_service.dart';
 
 import 'helpers/test_harness.dart';
@@ -87,6 +88,30 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Daily Quests'), findsNothing);
     expect(find.text("Today's energy"), findsNothing);
+    expect(find.byIcon(Icons.music_note_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.music_off_rounded), findsNothing);
+
+    final line = await tester.runAsync(() => GlanceService().todaysLine());
+    expect(line, isNotNull);
+    expect(find.text(line!), findsWidgets);
+  });
+
+  testWidgets('choosing a category keeps the same day line', (tester) async {
+    await pumpHome(tester);
+    final line = await tester.runAsync(() => GlanceService().todaysLine());
+    expect(line, isNotNull);
+    expect(find.text(line!), findsWidgets);
+
+    await tester.tap(find.text('Calm'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    });
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text(line), findsWidgets);
   });
 
   testWidgets('Today reveals mood, energy, quests, and progress',

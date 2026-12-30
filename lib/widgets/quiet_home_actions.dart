@@ -60,7 +60,7 @@ class QuietHomeActions extends StatelessWidget {
           child: _QuietAction(
             icon: musicPlaying
                 ? Icons.music_note_rounded
-                : Icons.music_off_rounded,
+                : Icons.music_note_outlined,
             label: 'Music',
             tooltip: musicPlaying ? 'Music is playing' : 'Music',
             foreground: musicPlaying ? colorScheme.secondary : ink,
