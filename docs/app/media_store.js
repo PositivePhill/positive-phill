@@ -50,6 +50,9 @@
       });
       return URL.createObjectURL(blob);
     },
+    revokeUrl: function (url) {
+      if (url) URL.revokeObjectURL(url);
+    },
     clear: async function (kind) {
       const db = await openDb();
       await new Promise(function (resolve, reject) {
