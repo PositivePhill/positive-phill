@@ -39,6 +39,7 @@ import 'package:positive_phill/widgets/custom_loop_video.dart';
 import 'package:positive_phill/widgets/board_video_poster.dart';
 import 'package:positive_phill/widgets/glass_container.dart';
 import 'package:positive_phill/widgets/home_panel.dart';
+import 'package:positive_phill/widgets/home_welcome.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
 /// Text shadows for Home labels on photo/video/scrimmed backdrops (and the
@@ -94,7 +95,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final AffirmationsService _affirmationsService = AffirmationsService();
   final AdsService _adsService = AdsService();
-  final PageController _pageController = PageController();
+  PageController _pageController = PageController();
 
   List<Affirmation> _currentPack = [];
   String _dailyTheme = '';
@@ -109,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _zenMode = false;
+  bool _welcomeOpen = !StorageService.homeWelcomeSeen.value;
   bool _todayOpen = false;
   bool _readyForAutoRead = false;
   bool _snapListenerAttached = false;
@@ -372,10 +374,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final pack =
         await _affirmationsService.getDailyPack(category: _selectedCategory);
     final line = await GlanceService().todaysLine();
+    final savedPage = await StorageService().getDeckPage(_todayString());
     if (!mounted) return;
+    final page = pack.isEmpty ? 0 : savedPage.clamp(0, pack.length - 1);
+    _replaceDeckController(page);
     setState(() {
       _dailyTheme = line;
       _currentPack = pack;
+      _currentPage = page;
+      _pageIndex.value = page;
     });
     setState(() => _readyForAutoRead = true);
     _scheduleDeckSnap();
@@ -385,7 +392,23 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(GlanceService().publish());
   }
 
+  /// PageView is built only after the pack arrives, so today's saved card
+  /// has to be the controller's first page.
+  void _replaceDeckController(int page) {
+    if (_snapListenerAttached && _pageController.hasClients) {
+      _pageController.position.isScrollingNotifier
+          .removeListener(_onDeckScrollIdle);
+    }
+    _snapListenerAttached = false;
+    final previous = _pageController;
+    _pageController = PageController(initialPage: page);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      previous.dispose();
+    });
+  }
+
   void _speakCurrentIfAutoRead() {
+    if (_welcomeOpen) return;
     if (!_readyForAutoRead || _currentPack.isEmpty) return;
     if (_currentPage < 0 || _currentPage >= _currentPack.length) return;
     final tts = context.read<TtsProvider>();
@@ -395,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _maybeStartAutoPlay() {
-    if (!mounted || _autoPlayActive || _autoPlayPaused) return;
+    if (!mounted || _autoPlayActive || _autoPlayPaused || _welcomeOpen) return;
     if (!_readyForAutoRead || _currentPack.isEmpty) return;
     _tts ??= context.read<TtsProvider>();
     final tts = _tts!;
@@ -579,6 +602,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // while the deck is still moving.
     _currentPage = index;
     _pageIndex.value = index;
+    if (_selectedCategory == null) {
+      unawaited(StorageService().setDeckPage(index, _todayString()));
+    }
     _prefetchVisibleVoice();
 
     if (!_autoPlayAdvancing) {
@@ -1535,6 +1561,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                       ),
                     ),
+                    if (_welcomeOpen)
+                      Positioned.fill(
+                        child: HomeWelcome(
+                          onBegin: () {
+                            unawaited(StorageService().setHomeWelcomeSeen());
+                            setState(() => _welcomeOpen = false);
+                            _speakCurrentIfAutoRead();
+                            _maybeStartAutoPlay();
+                          },
+                        ),
+                      ),
                     // ── Zen exit FAB ─────────────────────────────────────
                     if (_zenMode)
                       Positioned(

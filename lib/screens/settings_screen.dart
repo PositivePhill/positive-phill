@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:positive_phill/nav.dart';
 import 'package:positive_phill/models/background_gradient_preset.dart';
 import 'package:positive_phill/models/board_video_preset.dart';
+import 'package:positive_phill/models/card_look.dart';
 import 'package:positive_phill/platform/background_image.dart';
 import 'package:positive_phill/providers/quest_provider.dart';
 import 'package:positive_phill/providers/theme_provider.dart';
@@ -641,6 +642,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ],
                         );
                       },
+                    ),
+                    ListTile(
+                      leading:
+                          Icon(Icons.format_size, color: colorScheme.primary),
+                      title: const Text('Card text'),
+                      subtitle: ValueListenableBuilder<CardTextSize>(
+                        valueListenable: StorageService.cardTextSize,
+                        builder: (context, size, _) => Text(size.displayName),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: ValueListenableBuilder<CardTextSize>(
+                        valueListenable: StorageService.cardTextSize,
+                        builder: (context, selected, _) {
+                          return Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final size in CardTextSize.values)
+                                ChoiceChip(
+                                  label: Text(size.displayName),
+                                  selected: selected == size,
+                                  onSelected: (_) {
+                                    HapticsService.feedback(
+                                        FeedbackType.selection);
+                                    _storage.setCardTextSize(size);
+                                  },
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.style_outlined,
+                          color: colorScheme.primary),
+                      title: const Text('Card tint'),
+                      subtitle: ValueListenableBuilder<CardTint>(
+                        valueListenable: StorageService.cardTint,
+                        builder: (context, tint, _) => Text(tint.displayName),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: ValueListenableBuilder<CardTint>(
+                        valueListenable: StorageService.cardTint,
+                        builder: (context, selected, _) {
+                          return Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final tint in CardTint.values)
+                                Semantics(
+                                  button: true,
+                                  selected: selected == tint,
+                                  label: '${tint.displayName} card tint',
+                                  child: Tooltip(
+                                    message: tint.displayName,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        HapticsService.feedback(
+                                            FeedbackType.selection);
+                                        _storage.setCardTint(tint);
+                                      },
+                                      child: CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor:
+                                            tint.swatch(colorScheme),
+                                        child: selected == tint
+                                            ? Icon(
+                                                Icons.check,
+                                                size: 16,
+                                                color: tint
+                                                            .swatch(colorScheme)
+                                                            .computeLuminance() >
+                                                        0.55
+                                                    ? Colors.black
+                                                    : Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                     ListTile(
                       leading: Icon(Icons.wb_sunny_outlined,
