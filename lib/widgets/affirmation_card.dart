@@ -12,12 +12,16 @@ import 'package:positive_phill/services/storage_service.dart';
 import 'package:positive_phill/theme.dart';
 import 'package:positive_phill/widgets/affirmation_glow.dart';
 import 'package:positive_phill/widgets/affirmation_share_sheet.dart';
+import 'package:positive_phill/widgets/glass_container.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
 class AffirmationCard extends StatefulWidget {
   final Affirmation affirmation;
   final bool showActions;
   final bool textBacklightEnabled;
+
+  /// Home uses a frosted panel. Other screens keep the solid card.
+  final bool glass;
 
   /// Optional label on share card (e.g. category name).
   final String? shareSubtitle;
@@ -36,6 +40,7 @@ class AffirmationCard extends StatefulWidget {
     required this.affirmation,
     this.showActions = true,
     this.textBacklightEnabled = true,
+    this.glass = false,
     this.shareSubtitle,
     this.onSpeakWillStart,
     this.onSpeakStopped,
@@ -201,30 +206,10 @@ class _AffirmationCardState extends State<AffirmationCard>
           child: AffirmationGlow(
             line: widget.affirmation.text,
             favoriteBurst: _favoriteBurst,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    colorScheme.surface.withValues(alpha: fill),
-                    colorScheme.primaryContainer
-                        .withValues(alpha: (fill * 0.92).clamp(0.18, 1.0)),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(
-                  color: colorScheme.primary.withValues(alpha: 0.14),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.06),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
+            child: _cardShell(
+              glass: widget.glass,
+              fill: fill,
+              colorScheme: colorScheme,
               child: Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -306,6 +291,7 @@ class _AffirmationCardState extends State<AffirmationCard>
                               child: _CardAction(
                                 tooltip: 'Favorite',
                                 label: 'Favorite',
+                                glass: widget.glass,
                                 onPressed: _onFavorite,
                                 icon: Icon(
                                   isFavorite
@@ -323,6 +309,7 @@ class _AffirmationCardState extends State<AffirmationCard>
                             child: _CardAction(
                               tooltip: 'Share',
                               label: 'Share',
+                              glass: widget.glass,
                               onPressed: _onShare,
                               icon: Icon(
                                 Icons.share_rounded,
@@ -335,6 +322,7 @@ class _AffirmationCardState extends State<AffirmationCard>
                             child: _CardAction(
                               tooltip: isThisCardSpeaking ? 'Stop' : 'Speak',
                               label: isThisCardSpeaking ? 'Stop' : 'Listen',
+                              glass: widget.glass,
                               onPressed: _onSpeak,
                               icon: Icon(
                                 isThisCardSpeaking
@@ -361,22 +349,87 @@ class _AffirmationCardState extends State<AffirmationCard>
   }
 }
 
+Widget _cardShell({
+  required bool glass,
+  required double fill,
+  required ColorScheme colorScheme,
+  required Widget child,
+}) {
+  final gradient = LinearGradient(
+    colors: [
+      colorScheme.surface.withValues(alpha: fill),
+      colorScheme.primaryContainer
+          .withValues(alpha: (fill * 0.92).clamp(0.18, 1.0)),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  if (glass) {
+    return GlassContainer(
+      borderRadius: 24,
+      gradient: gradient,
+      borderColor: Colors.white.withValues(alpha: 0.35),
+      borderWidth: 1.2,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.18),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+      ],
+      child: child,
+    );
+  }
+  return Container(
+    decoration: BoxDecoration(
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      border: Border.all(
+        color: colorScheme.primary.withValues(alpha: 0.14),
+        width: 1,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: colorScheme.primary.withValues(alpha: 0.06),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
 class _CardAction extends StatelessWidget {
   const _CardAction({
     required this.tooltip,
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.glass = false,
   });
 
   final String tooltip;
   final String label;
   final Widget icon;
   final VoidCallback onPressed;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final iconSlot = glass
+        ? GlassContainer(
+            shape: BoxShape.circle,
+            fill: Colors.white.withValues(alpha: 0.18),
+            borderColor: Colors.white.withValues(alpha: 0.32),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(child: icon),
+            ),
+          )
+        : SizedBox(height: 32, child: Center(child: icon));
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -389,7 +442,7 @@ class _CardAction extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(height: 32, child: Center(child: icon)),
+                iconSlot,
                 const SizedBox(height: 2),
                 Text(
                   label,

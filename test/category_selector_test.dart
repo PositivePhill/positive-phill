@@ -70,7 +70,8 @@ void _expectScrollRow(WidgetTester tester) {
         matching: find.byType(Wrap),
       ),
       findsNothing);
-  expect(find.byKey(const ValueKey('category-scroll-hint')), findsOneWidget);
+  expect(find.byKey(const ValueKey('category-scroll-hint')), findsNothing);
+  expect(find.byType(ShaderMask), findsOneWidget);
 
   final selector = tester.getRect(find.byType(CategorySelector));
   final all = tester.getRect(find.text('All'));
