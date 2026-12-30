@@ -37,6 +37,7 @@ import 'package:positive_phill/widgets/xp_progress_bar.dart';
 import 'package:positive_phill/widgets/board_video_background.dart';
 import 'package:positive_phill/widgets/custom_loop_video.dart';
 import 'package:positive_phill/widgets/board_video_poster.dart';
+import 'package:positive_phill/widgets/glass_container.dart';
 import 'package:positive_phill/widgets/home_panel.dart';
 import 'package:positive_phill/widgets/reduce_motion.dart';
 
@@ -1237,6 +1238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                               affirmation:
                                                                   _currentPack[
                                                                       index],
+                                                              glass: true,
                                                               textBacklightEnabled:
                                                                   textBacklight,
                                                               shareSubtitle: _selectedCategory
@@ -1349,33 +1351,68 @@ class _HomeScreenState extends State<HomeScreen> {
                                           if (!_zenMode) ...[
                                             const SizedBox(
                                                 height: AppSpacing.md),
-                                            FilledButton.icon(
-                                              onPressed: () =>
-                                                  context.push('/session'),
-                                              icon: const Icon(
-                                                  Icons.spa_outlined),
-                                              label: const Text(
-                                                  'Start Daily Session'),
-                                              style: FilledButton.styleFrom(
-                                                minimumSize:
-                                                    const Size.fromHeight(50),
-                                                backgroundColor:
-                                                    needsReadabilityScrim
-                                                        ? Colors.white
-                                                        : colorScheme.primary,
-                                                foregroundColor:
-                                                    needsReadabilityScrim
-                                                        ? const Color(
-                                                            0xFF1A1730)
-                                                        : colorScheme.onPrimary,
-                                                textStyle: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
+                                            DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.white.withValues(
+                                                        alpha:
+                                                            needsReadabilityScrim
+                                                                ? 0.38
+                                                                : 0.0),
+                                                    blurRadius: 18,
+                                                    spreadRadius: 1,
+                                                  ),
+                                                ],
+                                              ),
+                                              child: FilledButton.icon(
+                                                onPressed: () =>
+                                                    context.push('/session'),
+                                                icon: const Icon(
+                                                    Icons.spa_outlined),
+                                                label: const Text(
+                                                    'Start Daily Session'),
+                                                style: FilledButton.styleFrom(
+                                                  minimumSize:
+                                                      const Size.fromHeight(56),
+                                                  backgroundColor:
+                                                      needsReadabilityScrim
+                                                          ? Colors.white
+                                                              .withValues(
+                                                                  alpha: 0.92)
+                                                          : colorScheme.primary,
+                                                  foregroundColor:
+                                                      needsReadabilityScrim
+                                                          ? const Color(
+                                                              0xFF1A1730)
+                                                          : colorScheme
+                                                              .onPrimary,
+                                                  textStyle: const TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            999),
+                                                  ),
                                                 ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          AppRadius.md),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Center(
+                                              child: Text(
+                                                '5-min guided session',
+                                                style: textTheme.bodySmall
+                                                    ?.copyWith(
+                                                  color: needsReadabilityScrim
+                                                      ? Colors.white.withValues(
+                                                          alpha: 0.88)
+                                                      : colorScheme
+                                                          .onSurfaceVariant,
+                                                  shadows: readabilityShadows,
                                                 ),
                                               ),
                                             ),
@@ -1640,27 +1677,48 @@ class _CategorySelectorState extends State<CategorySelector> {
     required String label,
   }) {
     final isSelected = widget.selectedCategory == category;
-    return FilterChip(
+    final onBusyRoom = widget.elevatedChipSurface;
+    final ink = isSelected || onBusyRoom ? Colors.white : colorScheme.onSurface;
+    return GlassContainer(
       key: isSelected ? _selectedChipKey : null,
-      label: Text(
-        label,
-        style: TextStyle(
-          color: isSelected
-              ? colorScheme.onSecondaryContainer
-              : colorScheme.onSurface,
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+      borderRadius: 999,
+      fill: isSelected
+          ? const Color(0xFF2DD4BF).withValues(alpha: 0.42)
+          : onBusyRoom
+              ? Colors.white.withValues(alpha: 0.16)
+              : colorScheme.surface.withValues(alpha: 0.72),
+      borderColor: isSelected
+          ? const Color(0xFF5EEAD4).withValues(alpha: 0.90)
+          : onBusyRoom
+              ? Colors.white.withValues(alpha: 0.28)
+              : colorScheme.outline.withValues(alpha: 0.28),
+      boxShadow: isSelected
+          ? [
+              BoxShadow(
+                color: const Color(0xFF2DD4BF).withValues(alpha: 0.35),
+                blurRadius: 12,
+              ),
+            ]
+          : null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => widget.onCategoryChanged(category),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: ink,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              ),
+              softWrap: false,
+              overflow: TextOverflow.visible,
+            ),
+          ),
         ),
-        softWrap: false,
-        overflow: TextOverflow.visible,
       ),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      selected: isSelected,
-      onSelected: (_) => widget.onCategoryChanged(category),
-      backgroundColor: widget.elevatedChipSurface
-          ? colorScheme.surfaceContainerHigh
-          : colorScheme.surface,
-      selectedColor: colorScheme.secondaryContainer,
     );
   }
 
@@ -1689,63 +1747,40 @@ class _CategorySelectorState extends State<CategorySelector> {
           );
         }
 
-        return Stack(
-          children: [
-            NotificationListener<ScrollMetricsNotification>(
-              onNotification: (_) {
-                WidgetsBinding.instance
-                    .addPostFrameCallback((_) => _updateScrollHint());
-                return false;
-              },
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => LinearGradient(
-                  colors: [
-                    Colors.white,
-                    Colors.white,
-                    _hasMoreToRight ? Colors.transparent : Colors.white,
+        return NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _updateScrollHint());
+            return false;
+          },
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              colors: [
+                Colors.white,
+                Colors.white,
+                _hasMoreToRight ? Colors.transparent : Colors.white,
+              ],
+              stops: const [0, 0.86, 1],
+            ).createShader(rect),
+            child: ScrollConfiguration(
+              behavior: const AppScrollBehavior(),
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final chip in chips)
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
+                        child: chip,
+                      ),
+                    const SizedBox(width: 28),
                   ],
-                  stops: const [0, 0.86, 1],
-                ).createShader(rect),
-                child: ScrollConfiguration(
-                  behavior: const AppScrollBehavior(),
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final chip in chips)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(right: AppSpacing.sm),
-                            child: chip,
-                          ),
-                        const SizedBox(width: 28),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),
-            if (_hasMoreToRight)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: ExcludeSemantics(
-                    child: Center(
-                      child: Icon(
-                        Icons.chevron_right,
-                        key: const ValueKey('category-scroll-hint'),
-                        size: 20,
-                        color: colorScheme.onSurface.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+          ),
         );
       },
     );
