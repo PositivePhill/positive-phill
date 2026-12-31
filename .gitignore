@@ -39,5 +39,6 @@ web/build/
 #generated files
 .cursorrules
 
-# Generated Flutter web/app output
-app/
+# Generated Flutter web output. Keep this path specific so the
+# Android package directory com/positivephill/app is not ignored.
+docs/app/

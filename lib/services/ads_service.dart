@@ -9,34 +9,28 @@ class AdsService {
   bool _isRewardedAdReady = false;
   bool _isInterstitialAdReady = false;
 
-  // TEST AD UNIT IDs (for development)
-  // Replace with your real AdMob unit IDs for production
+  // Debug builds keep Google test units. Android release uses the Play AdMob units.
+  // iOS release stays on test units until an iOS AdMob app is created.
   static String get rewardedAdUnitId {
     if (kIsWeb) return 'web-disabled';
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    if (kDebugMode) {
+    if (kDebugMode || !isAndroid) {
       return isAndroid
           ? 'ca-app-pub-3940256099942544/5224354917'
           : 'ca-app-pub-3940256099942544/1712485313';
     }
-    // TODO: Replace with your production ad unit IDs before publishing
-    return isAndroid
-        ? 'ca-app-pub-3940256099942544/5224354917'
-        : 'ca-app-pub-3940256099942544/1712485313';
+    return 'ca-app-pub-3992498669992383/2016996385';
   }
 
   static String get interstitialAdUnitId {
     if (kIsWeb) return 'web-disabled';
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    if (kDebugMode) {
+    if (kDebugMode || !isAndroid) {
       return isAndroid
           ? 'ca-app-pub-3940256099942544/1033173712'
           : 'ca-app-pub-3940256099942544/4411468910';
     }
-    // TODO: Replace with your production ad unit IDs before publishing
-    return isAndroid
-        ? 'ca-app-pub-3940256099942544/1033173712'
-        : 'ca-app-pub-3940256099942544/4411468910';
+    return 'ca-app-pub-3992498669992383/9932601692';
   }
 
   Future<void> initialize() async {

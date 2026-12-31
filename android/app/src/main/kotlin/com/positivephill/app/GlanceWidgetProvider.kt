@@ -1,4 +1,4 @@
-package com.mycompany.CounterApp
+package com.positivephill.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.RemoteViews
-import com.mycompany.CounterApp.R
+import com.positivephill.app.R
 
 class GlanceWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(

@@ -1,10 +1,10 @@
 # Privacy Policy
 
-**Effective Date**: February 5, 2026
+**Effective Date**: December 31, 2026
 
 ## Overview
 
-Positive Phill is committed to protecting your privacy. This app is designed to work entirely on your device with no data collection, no user accounts, and no cloud synchronization.
+Positive Phill keeps affirmations, progress, favorites, and settings on your device. There are no user accounts and no cloud synchronization. The Android app can show Google AdMob ads.
 
 ## Data Storage
 
@@ -20,24 +20,26 @@ All application data is stored locally on your device, including:
 
 Positive Phill does not require user accounts, registration, or any personal information. You can use the app completely anonymously.
 
-## No Data Collection
+## Data We Do Not Collect
 
-We do not collect, transmit, or store any of your personal information or usage data. Everything stays on your device.
+Positive Phill does not ask for an account, and it does not upload your affirmations, mood, streaks, favorites, or settings to our servers.
 
-## No Third-Party Services
+## Advertising
 
-The app does not integrate with any third-party analytics, advertising, or tracking services.
+The Android app uses Google AdMob for a user-started rewarded ad that can unlock an extra pack, and for an optional interstitial ad after a completed session. The web app does not show these ads.
+
+When an ad loads, Google may collect device information, advertising identifiers, IP address, and ad interaction data under [Google's privacy policy](https://policies.google.com/privacy). You can reset or limit ad personalization in your device settings.
 
 ## Local-Only Operation
 
 - All preferences are stored locally using device storage
 - Reminders are managed by your device's local notification system
 - Text-to-Speech uses your device's built-in TTS engine
-- No internet connection is required for core functionality
+- Affirmation browsing works offline after install. Ads and other network links need a connection when those paths are used.
 
 ## Data Security
 
-Since all data remains on your device, you maintain complete control over your information. We recommend using your device's security features (screen lock, encryption) to protect your data.
+Your affirmations, progress, and settings stay on your device. Ad requests are handled by Google AdMob. We recommend using your device's security features (screen lock, encryption) to protect your data.
 
 ## Changes to This Policy
 

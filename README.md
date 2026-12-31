@@ -150,7 +150,7 @@ Positive Phill supports everyday wellbeing. It is not a substitute for professio
 
 ## Near-term work
 
-- Replace Google test ad IDs before a public store release
+- Sign the Android release with the Play upload key before the first store upload
 - Keep polishing the guided session and web video playback
 - Refresh store listing and support notes as the 1.6 line settles
 

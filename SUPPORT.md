@@ -25,7 +25,7 @@ We aim to respond to all support inquiries within 2-3 business days.
 
 ### Is my data private?
 
-Yes! All your data is stored locally on your device. We do not collect or transmit any personal information. See our [Privacy Policy](PRIVACY.md) for more details.
+Your affirmations, progress, favorites, and settings stay on your device. The Android app can show Google AdMob ads, and Google may collect ad-related device data when an ad loads. See our [Privacy Policy](PRIVACY.md) for more details.
 
 ### Do I need an account?
 
@@ -33,7 +33,7 @@ No. Positive Phill works completely without user accounts or registration.
 
 ### Does the app require internet?
 
-No. The app works entirely offline after installation.
+Affirmation browsing works offline after installation. Ads and other network links need a connection when those paths are used.
 
 ### How do I backup my data?
 

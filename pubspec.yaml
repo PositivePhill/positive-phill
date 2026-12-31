@@ -19,7 +19,7 @@ dependencies:
   webview_flutter: ^4.0.0
   confetti: 0.8.0
   share_plus: ^12.0.0
-  flutter_vibrate: ^1.0.0
+  flutter_vibrate: ^1.4.0
   flutter_tts: ^4.2.5
   flutter_local_notifications: ^20.0.0
   timezone: ^0.10.1
