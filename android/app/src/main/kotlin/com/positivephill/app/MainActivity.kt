@@ -1,4 +1,4 @@
-package com.mycompany.CounterApp
+package com.positivephill.app
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
